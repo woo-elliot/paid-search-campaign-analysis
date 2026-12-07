@@ -1,5 +1,7 @@
 # Tableau Public dashboard: build guide
 
+**Shortcut:** `dashboard/paid_search_dashboard.twbx` is a generated packaged workbook (built by `dashboard/build_twb.py`, data extracts included) with 6 sheets and the dashboard already laid out. Open it in Tableau Public, check it, then File → Save to Tableau Public As. The manual steps below describe how to build a richer version by hand.
+
 This is a "weekly performance report"-style dashboard, built monthly because the data is monthly. Plan on about 2–3 hours.
 You have **Tableau Public (Apple silicon)** installed. Publishing needs a free Tableau Public account (sign in from the app).
 
