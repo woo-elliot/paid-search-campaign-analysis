@@ -1,0 +1,153 @@
+ad_group,month,match_type,device,keyword_theme,action,multiplier,clicks,cost,conversions,revenue,sim_clicks,sim_cost,sim_conversions,sim_revenue
+Shop - 1:1 - Mob - [shop promo code],August,Exact (1:1 SKAG),Mobile,Promo Code,Decrease bid,0.8594948660450843,17655,12262,1968,10303,16367.764408701585,9770.712671661695,1824.512056433006,9551.802701945762
+Shop - 1:1 - Desk - [shop promo code],August,Exact (1:1 SKAG),Desktop,Promo Code,Decrease bid,0.9822262388913993,7673,11235,1622,9928,7604.505248644922,10936.802614034534,1607.5208540729916,9839.375486582405
+Shop - 1:1 - Mob - [shop coupon],August,Exact (1:1 SKAG),Mobile,Coupon,Decrease bid,0.8,32005,10713,1530,8473,28626.142247952306,7665.59879774568,1368.4736022298714,7578.481589342287
+Shop - 1:1 - Desk - [shop coupon],August,Exact (1:1 SKAG),Desktop,Coupon,Decrease bid,0.9647897570202241,10141,10586,1509,8859,9960.866619023605,10031.847363439754,1482.1958118633884,8701.63863306677
+Shop - 1:1 - Mob - [shop coupon code],August,Exact (1:1 SKAG),Mobile,Coupon Code,Decrease bid,0.8,13905,8146,1218,6766,12437.01009085383,5828.803118308251,1089.4123186378974,6051.69437430543
+Shop - 1:1 - Desk - [shop coupon code],August,Exact (1:1 SKAG),Desktop,Coupon Code,Decrease bid,0.9599640125955916,4983,6123,897,5590,4882.2314429314165,5758.994821610514,878.8604463795867,5476.956404974237
+Shop - Exact - Desk - Promo Code,August,Exact (themed),Desktop,Promo Code,Decrease bid,0.8904583453444797,2328,3467,498,3316,2196.796258439871,2913.226516837656,469.93322023327136,3129.113570870538
+Shop - Exact - Mob - Promo Code,August,Exact (themed),Mobile,Promo Code,Decrease bid,0.8,4605,2884,435,2678,4118.837214554613,2063.622415075006,389.0758280849634,2395.276017497775
+Shop - Exact - Desk - Coupon Code,August,Exact (themed),Desktop,Coupon Code,Decrease bid,0.8795309168443496,2020,2267,327,2115,1894.4228548799986,1869.942211631388,306.6714225474057,1983.516999045147
+Shop - Phrase - Desk - Promo Code,August,Phrase,Desktop,Promo Code,Hold (on target),1.0016694490818032,1635,2229,315,2010,1636.3642054939062,2234.5841319911883,315.2628285813948,2011.6770966622335
+Shop - Exact - Mob - Coupon Code,August,Exact (themed),Mobile,Coupon Code,Decrease bid,0.8,5126,2176,340,1992,4584.8337810655685,1557.0188540926536,304.1052449399714,1781.6989644718321
+Shop - Phrase - Desk - Coupon Code,August,Phrase,Desktop,Coupon Code,Decrease bid,0.9353902953586497,1632,1767,226,1455,1578.3982266922742,1598.548580620407,218.57720541204287,1407.211654312046
+Shop - 1:1 - Mob - [shop discount code],August,Exact (1:1 SKAG),Mobile,Discount Code,Decrease bid,0.8,2523,1590,216,1591,2256.639802892788,1137.7113869518932,193.19627325598185,1423.0336608808664
+Shop - 1:1 - Desk - [shop discount code],August,Exact (1:1 SKAG),Desktop,Discount Code,Increase bid,1.0728518057285181,1111,1571,197,1203,1150.7577997557219,1745.7650302063594,204.04976287297677,1246.0500748030004
+Shop - Phrase - Mob - Promo Code,August,Phrase,Mobile,Promo Code,Decrease bid,0.8,2407,1430,214,1373,2152.8862487367974,1023.2247065039037,191.40741887398198,1228.0485332428846
+Shop - Phrase - Mob - Coupon Code,August,Phrase,Mobile,Coupon Code,Decrease bid,0.8,2504,1148,146,851,2239.6456862637892,821.4419322143227,130.58636988598772,761.1575395409285
+Shop - Exact - Desk - Discount Code,August,Exact (themed),Desktop,Discount Code,Decrease bid,0.8,556,627,74,516,497.30151819595324,448.64467900555786,66.18761213399378,461.5244305559566
+Shop - Phrase - Desk - Sale,August,Phrase,Desktop,Sale,Decrease bid,0.8,629,486,37,240,562.5947031389471,347.7532918607673,33.09380606699689,214.66252583997985
+Shop - Exact - Mob - Discount Code,August,Exact (themed),Mobile,Discount Code,Decrease bid,0.8,933,406,52,470,834.5005692029215,290.50995163677266,46.51021393199563,420.3807797699605
+Shop - Phrase - Mob - Sale,August,Phrase,Mobile,Sale,Decrease bid,0.8,947,401,35,285,847.0225498769203,286.932242872773,31.304951684997054,254.911749434976
+Shop - 1:1 - Mob - [shop promo],August,Exact (1:1 SKAG),Mobile,Promo,Decrease bid,0.8432989690721648,472,347,61,295,433.4437881960857,268.72113730627757,56.01709974568056,270.9023676225535
+Shop - 1:1 - Desk - [shop promo],August,Exact (1:1 SKAG),Desktop,Promo,Decrease bid,0.8618925831202046,240,343,52,346,222.81160828763788,274.45669878065166,48.27584846232154,321.220068614678
+Shop - Exact - Desk - Offer,August,Exact (themed),Desktop,Offer,Hold (low data),1.0,163,329,39,274,163.0,329.0,39.0,274.0
+Shop - Exact - Desk - Sale,August,Exact (themed),Desktop,Sale,Decrease bid,0.8,341,273,20,162,304.9996721309713,195.34289851438163,17.88854381999832,144.89720494198636
+Shop - Exact - Mob - Sale,August,Exact (themed),Mobile,Sale,Decrease bid,0.8,565,229,27,173,505.35136291495246,163.85906139118458,24.149534156997728,154.73590404298545
+Shop - Phrase - Desk - Offer,August,Phrase,Desktop,Offer,Hold (low data),1.0,149,182,25,106,149.0,182.0,25.0,106.0
+Shop - Exact - Mob - Offer,August,Exact (themed),Mobile,Offer,Hold (low data),1.0,248,177,24,162,248.0,177.0,24.0,162.0
+Shop - Phrase - Desk - Discount Code,August,Phrase,Desktop,Discount Code,Hold (low data),1.0,159,163,15,87,159.0,163.0,15.000000000000002,87.00000000000001
+Shop - Exact - Desk - Competitor,August,Exact (themed),Desktop,Competitor,Hold (low data),1.0,153,161,24,173,153.0,161.0,24.0,173.0
+Shop - Exact - Mob - Competitor,August,Exact (themed),Mobile,Competitor,Decrease bid,0.8,333,142,14,76,297.844254602972,101.60692889759045,12.521980673998824,67.97646651599362
+Shop - Phrase - Mob - Discount Code,August,Phrase,Mobile,Discount Code,Hold (low data),1.0,233,111,9,51,233.0,111.0,9.0,51.0
+Shop - Phrase - Mob - Offer,August,Phrase,Mobile,Offer,Hold (low data),1.0,172,89,13,57,172.0,89.0,13.0,57.00000000000001
+Shop - Exact - Desk - Free Shipping,August,Exact (themed),Desktop,Free Shipping,Hold (low data),1.0,163,76,28,70,163.0,76.0,28.0,70.0
+Shop - Exact - Mob - Free Shipping,August,Exact (themed),Mobile,Free Shipping,Hold (low data),1.0,274,68,19,29,274.0,68.0,19.0,29.0
+Shop - Phrase - Mob - Free Shipping,August,Phrase,Mobile,Free Shipping,Hold (low data),1.0,27,8,0,0,27.0,8.0,0.0,0.0
+Shop - Phrase - Mob - Competitor,August,Phrase,Mobile,Competitor,Hold (low data),1.0,13,6,3,41,13.0,6.0,3.0,41.0
+Shop - Phrase - Desk - Free Shipping,August,Phrase,Desktop,Free Shipping,Hold (low data),1.0,8,6,1,0,8.0,6.0,1.0,0.0
+Shop - Phrase - Desk - Competitor,August,Phrase,Desktop,Competitor,Hold (low data),1.0,3,1,0,0,3.0,1.0,0.0,0.0
+Shop - 1:1 - Mob - [shop coupon],September,Exact (1:1 SKAG),Mobile,Coupon,Decrease bid,0.8,40622,10904,1421,7891,36333.421352798585,7802.267272530467,1270.9810384108805,7057.924964180336
+Shop - 1:1 - Mob - [shop promo code],September,Exact (1:1 SKAG),Mobile,Promo Code,Decrease bid,0.8402381340727451,14427,9562,1510,8838,13224.438029193494,7364.653549143485,1384.1340142844788,8101.308886255777
+Shop - 1:1 - Desk - [shop promo code],September,Exact (1:1 SKAG),Desktop,Promo Code,Decrease bid,0.883667111704495,6199,9163,1242,7264,5827.281285934528,7611.508280276963,1167.5243357203879,6828.4193032793055
+Shop - 1:1 - Desk - [shop coupon],September,Exact (1:1 SKAG),Desktop,Coupon,Decrease bid,0.8368600037785754,8135,8069,1034,6153,7441.902285273532,6177.3034164027,945.9037446801269,5628.767641215494
+Shop - 1:1 - Mob - [shop coupon code],September,Exact (1:1 SKAG),Mobile,Coupon Code,Decrease bid,0.8305917014485636,11918,6628,921,5604,10861.684281857162,5017.228508284905,839.3699633823163,5107.306487290446
+Shop - 1:1 - Desk - [shop coupon code],September,Exact (1:1 SKAG),Desktop,Coupon Code,Decrease bid,0.9129511677282378,3904,4949,593,3973,3730.212587078423,4317.0668769055965,566.6024754450576,3796.141037003734
+Shop - Exact - Desk - Promo Code,September,Exact (themed),Desktop,Promo Code,Decrease bid,0.956446495529276,2003,2984,371,3013,1958.8955939717448,2791.192819106666,362.8308863522303,2946.656227976469
+Shop - Exact - Mob - Promo Code,September,Exact (themed),Mobile,Promo Code,Decrease bid,0.9285714285714286,4247,2486,343,2410,4092.5116022176057,2224.4574314721076,330.52307029918506,2322.3341090992303
+Shop - Exact - Mob - Coupon Code,September,Exact (themed),Mobile,Coupon Code,Decrease bid,0.9154411764705881,5876,2199,302,1970,5622.079838092158,1926.0647983742433,288.9496445037154,1884.8701975904612
+Shop - Exact - Desk - Coupon Code,September,Exact (themed),Desktop,Coupon Code,Decrease bid,0.9329510366122629,1702,1912,216,1451,1643.9514270995203,1722.9638493283046,208.63308358019762,1401.5120568280868
+Shop - Phrase - Desk - Promo Code,September,Phrase,Desktop,Promo Code,Decrease bid,0.9017496635262451,1321,1845,205,1678,1254.4282102175086,1579.8845567057601,194.6690258096815,1593.4371966275394
+Shop - Phrase - Desk - Coupon Code,September,Phrase,Desktop,Coupon Code,Decrease bid,0.8234295415959254,1077,1413,166,1391,977.3023098068581,1055.8004130542286,150.63341079660026,1262.2353880606686
+Shop - 1:1 - Mob - [shop discount code],September,Exact (1:1 SKAG),Mobile,Discount Code,Hold (on target),1.0006289308176102,2169,1302,170,1153,2169.6819682608384,1303.2284949957807,170.0534507166171,1153.362521625056
+Shop - 1:1 - Desk - [shop discount code],September,Exact (1:1 SKAG),Desktop,Discount Code,Decrease bid,0.8,866,1165,139,1073,774.5739474059271,833.6061420119217,124.32537954898831,959.7203759429098
+Shop - Phrase - Mob - Coupon Code,September,Phrase,Mobile,Coupon Code,Decrease bid,0.8,2152,1096,143,947,1924.807315031819,784.2337610687263,127.90308831298798,847.0225498769204
+Shop - Phrase - Mob - Promo Code,September,Phrase,Mobile,Promo Code,Decrease bid,0.9601398601398602,1583,826,110,753,1551.1298830162527,777.1087463694083,107.7853993251976,737.8400517443073
+Shop - Exact - Desk - Sale,September,Exact (themed),Desktop,Sale,Hold (low data),1.0,1176,574,43,249,1176.0,574.0,43.0,248.99999999999997
+Shop - Phrase - Desk - Offer,September,Phrase,Desktop,Offer,Hold (low data),1.0,377,546,55,303,377.0,546.0,55.0,303.0
+Shop - Exact - Mob - Discount Code,September,Exact (themed),Mobile,Discount Code,Increase bid,1.1576354679802956,1181,519,54,327,1270.6788748364652,646.4353452214641,58.10047353189595,351.830645276481
+Shop - Exact - Desk - Discount Code,September,Exact (themed),Desktop,Discount Code,Decrease bid,0.8229665071770335,432,457,48,406,391.89960632208687,341.1846165087422,43.54440070245409,368.3130559415909
+Shop - Phrase - Desk - Sale,September,Phrase,Desktop,Sale,Decrease bid,0.8,526,400,26,157,470.46870246595574,286.21670111997304,23.25510696599781,140.4250689869868
+Shop - Phrase - Mob - Offer,September,Phrase,Mobile,Offer,Hold (low data),1.0,621,373,45,308,621.0,373.0,45.0,308.0
+Shop - 1:1 - Desk - [shop promo],September,Exact (1:1 SKAG),Desktop,Promo,Increase bid,1.0087463556851313,200,279,39,251,200.8727314181924,282.6683419055945,39.170182626547515,252.09527792983144
+Shop - 1:1 - Mob - [shop promo],September,Exact (1:1 SKAG),Mobile,Promo,Decrease bid,0.8501440922190202,439,272,38,207,404.7723058665721,213.2100715060673,35.03723832102446,190.86074559084378
+Shop - Exact - Desk - Offer,September,Exact (themed),Desktop,Offer,Decrease bid,0.8328267477203647,148,240,21,202,135.06382595671894,182.40773011816802,19.164461791156064,184.3438705625488
+Shop - Exact - Mob - Offer,September,Exact (themed),Mobile,Offer,Hold (low data),1.0,340,239,20,143,340.0,238.99999999999997,20.0,143.0
+Shop - Phrase - Mob - Sale,September,Phrase,Mobile,Sale,Decrease bid,0.8,593,231,27,221,530.3953242629501,165.29014489678445,24.149534156997728,197.6684092109814
+Shop - Phrase - Mob - Discount Code,September,Phrase,Mobile,Discount Code,Hold (low data),1.0,447,217,28,179,447.0,217.0,28.0,179.0
+Shop - Exact - Mob - Sale,September,Exact (themed),Mobile,Sale,Hold (low data),1.0,661,216,25,173,661.0,215.99999999999997,25.0,173.0
+Shop - Exact - Mob - Competitor,September,Exact (themed),Mobile,Competitor,Hold (low data),1.0,368,164,14,67,368.0,164.0,14.0,67.0
+Shop - Phrase - Desk - Discount Code,September,Phrase,Desktop,Discount Code,Hold (low data),1.0,123,134,17,121,123.0,134.0,17.0,121.0
+Shop - Exact - Desk - Competitor,September,Exact (themed),Desktop,Competitor,Hold (low data),1.0,123,130,16,110,123.0,130.0,16.0,110.0
+Shop - Exact - Desk - Free Shipping,September,Exact (themed),Desktop,Free Shipping,Hold (low data),1.0,116,52,14,74,116.0,52.0,14.0,74.0
+Shop - Exact - Mob - Free Shipping,September,Exact (themed),Mobile,Free Shipping,Hold (low data),1.0,178,39,7,12,178.0,39.0,7.0,12.0
+Shop - Phrase - Mob - Free Shipping,September,Phrase,Mobile,Free Shipping,Hold (low data),1.0,22,6,0,0,22.0,6.0,0.0,0.0
+Shop - Phrase - Mob - Competitor,September,Phrase,Mobile,Competitor,Hold (low data),1.0,9,4,1,1,9.0,4.0,1.0,1.0
+Shop - Phrase - Desk - Free Shipping,September,Phrase,Desktop,Free Shipping,Hold (low data),1.0,4,1,1,20,4.0,1.0,1.0,20.0
+Shop - Phrase - Desk - Competitor,September,Phrase,Desktop,Competitor,Hold (low data),1.0,2,1,0,0,2.0,1.0,0.0,0.0
+Shop - 1:1 - Mob - [shop coupon],October,Exact (1:1 SKAG),Mobile,Coupon,Decrease bid,0.8,36068,12236,2444,13744,32260.199924984965,8755.368887259978,2185.9800548037942,12293.007313102844
+Shop - 1:1 - Mob - [shop promo code],October,Exact (1:1 SKAG),Mobile,Promo Code,Decrease bid,0.924283622673081,15595,11258,2193,12025,14992.981600591476,10003.895146458803,2108.3429721126713,11560.795366919685
+Shop - 1:1 - Desk - [shop promo code],October,Exact (1:1 SKAG),Desktop,Promo Code,Decrease bid,0.8,6484,10080,1499,9553,5799.4659064434545,7212.660868223322,1340.746359308874,8544.462955622197
+Shop - 1:1 - Desk - [shop coupon],October,Exact (1:1 SKAG),Desktop,Coupon,Decrease bid,0.8,8693,9461,1421,8186,7775.255571362269,6769.740523240164,1270.9810384108805,7321.780985525312
+Shop - 1:1 - Mob - [shop coupon code],October,Exact (1:1 SKAG),Mobile,Coupon Code,Decrease bid,0.8455039227519614,12485,7192,1393,7955,11480.118213561418,5591.432919450191,1280.8814314370088,7314.724900991677
+Shop - 1:1 - Desk - [shop coupon code],October,Exact (1:1 SKAG),Desktop,Coupon Code,Decrease bid,0.8027884421095172,4021,4812,725,4627,3602.754163376908,3461.204706044737,649.5888506461722,4145.72084405495
+Shop - Exact - Mob - Promo Code,October,Exact (themed),Mobile,Promo Code,Decrease bid,0.9694288012872083,5656,3435,621,3487,5568.873591782725,3278.6919833482298,611.4339640199915,3433.28539861145
+Shop - Exact - Desk - Promo Code,October,Exact (themed),Desktop,Promo Code,Increase bid,1.0097184986595173,2064,3012,456,3180,2074.0052404141643,3056.014685164554,458.21046009150143,3195.415050638102
+Shop - Phrase - Desk - Promo Code,October,Phrase,Desktop,Promo Code,Decrease bid,0.9094850948509485,1874,2325,337,2329,1787.1762299685977,2016.5840888692185,321.38654722487587,2221.09575218616
+Shop - Exact - Mob - Coupon Code,October,Exact (themed),Mobile,Coupon Code,Decrease bid,0.8958617553433379,6046,2318,440,2655,5722.53742012964,1965.5085023855456,416.45988502432044,2512.9568062262974
+Shop - Exact - Desk - Coupon Code,October,Exact (themed),Desktop,Coupon Code,Decrease bid,0.8,1555,1734,267,1654,1390.8342820048692,1240.7493993550834,238.81205999697755,1479.3825739138608
+Shop - 1:1 - Mob - [shop discount code],October,Exact (1:1 SKAG),Mobile,Discount Code,Decrease bid,0.8855606758832565,2510,1546,269,1889,2362.016260344561,1288.359233016344,253.14038806083144,1777.628970434612
+Shop - Phrase - Mob - Promo Code,October,Phrase,Mobile,Promo Code,Decrease bid,0.9116222760290558,2908,1476,199,1211,2776.52677978041,1284.7207860247684,190.00303616791666,1156.2496321575231
+Shop - 1:1 - Desk - [shop discount code],October,Exact (1:1 SKAG),Desktop,Discount Code,Decrease bid,0.9210300429184549,855,1081,173,1179,820.5461517333828,955.5125351961682,166.02863654956167,1131.48995660077
+Shop - Exact - Mob - Discount Code,October,Exact (themed),Mobile,Discount Code,Decrease bid,0.8,1397,615,93,587,1249.5147858268824,440.0581779719586,83.18172876299217,525.0287611169505
+Shop - Phrase - Desk - Offer,October,Phrase,Desktop,Offer,Decrease bid,0.8,427,499,73,472,381.92041055696404,357.0553346471664,65.29318494299385,422.1696341519602
+Shop - Exact - Desk - Discount Code,October,Exact (themed),Desktop,Discount Code,Decrease bid,0.888402625820569,412,488,79,481,388.33106406426805,408.63406907079354,74.46153898319703,453.36709178376924
+Shop - Phrase - Mob - Offer,October,Phrase,Mobile,Offer,Decrease bid,0.8257372654155495,952,468,61,423,865.0832252420423,351.1629430331204,55.43075287790397,384.38046667792423
+Shop - Exact - Desk - Sale,October,Exact (themed),Desktop,Sale,Decrease bid,0.8,756,447,37,198,676.1869563959364,319.8471635015699,33.09380606699688,177.09658381798334
+Shop - 1:1 - Desk - [shop promo],October,Exact (1:1 SKAG),Desktop,Promo,Decrease bid,0.8996415770609318,280,422,59,446,265.57842465376785,360.0946991318023,55.96116805204394,423.0284906985016
+Shop - Phrase - Mob - Coupon Code,October,Phrase,Mobile,Coupon Code,Decrease bid,0.864051094890511,819,418,82,535,761.2961161465715,335.72634242417286,76.22256596339301,497.3057657367715
+Shop - 1:1 - Mob - [shop promo],October,Exact (1:1 SKAG),Mobile,Promo,Decrease bid,0.8,676,412,72,372,604.6327811159431,294.8032021535723,64.39875775199394,332.7269150519687
+Shop - Phrase - Desk - Coupon Code,October,Phrase,Desktop,Coupon Code,Decrease bid,0.9844302901627743,361,407,58,340,358.1786423620243,397.53178744054384,57.54670708309531,337.3427656595242
+Shop - Phrase - Mob - Discount Code,October,Phrase,Mobile,Discount Code,Hold (low data),1.0,752,316,43,498,752.0,316.0,43.0,497.99999999999994
+Shop - Exact - Mob - Offer,October,Exact (themed),Mobile,Offer,Hold (low data),1.0,463,290,42,295,463.0,290.0,42.0,295.0
+Shop - Exact - Desk - Offer,October,Exact (themed),Desktop,Offer,Hold (low data),1.0,151,282,25,165,151.0,282.0,25.000000000000004,165.00000000000003
+Shop - Exact - Mob - Sale,October,Exact (themed),Mobile,Sale,Hold (low data),1.0,726,277,26,115,726.0,277.0,26.0,115.0
+Shop - Phrase - Mob - Sale,October,Phrase,Mobile,Sale,Hold (low data),1.0,551,226,24,122,551.0,226.0,24.0,122.0
+Shop - Phrase - Desk - Discount Code,October,Phrase,Desktop,Discount Code,Hold (low data),1.0,190,190,22,184,190.0,190.0,22.0,184.0
+Shop - Phrase - Desk - Sale,October,Phrase,Desktop,Sale,Hold (low data),1.0,228,172,14,108,228.0,172.0,14.0,108.0
+Shop - Exact - Mob - Competitor,October,Exact (themed),Mobile,Competitor,Hold (low data),1.0,321,154,23,136,321.0,154.0,22.999999999999996,135.99999999999997
+Shop - Exact - Desk - Competitor,October,Exact (themed),Desktop,Competitor,Hold (low data),1.0,93,111,11,81,93.0,111.0,11.0,81.0
+Shop - Exact - Mob - Free Shipping,October,Exact (themed),Mobile,Free Shipping,Hold (low data),1.0,208,45,12,14,208.0,45.0,12.0,14.0
+Shop - Exact - Desk - Free Shipping,October,Exact (themed),Desktop,Free Shipping,Hold (low data),1.0,99,35,13,23,99.0,35.0,13.000000000000002,23.000000000000004
+Shop - Phrase - Mob - Competitor,October,Phrase,Mobile,Competitor,Hold (low data),1.0,12,8,2,22,12.0,8.0,2.0,22.0
+Shop - Phrase - Desk - Free Shipping,October,Phrase,Desktop,Free Shipping,Hold (low data),1.0,9,5,1,8,9.0,5.0,1.0,8.0
+Shop - Phrase - Mob - Free Shipping,October,Phrase,Mobile,Free Shipping,Hold (low data),1.0,14,3,3,4,14.0,3.0,3.0,4.0
+Shop - 1:1 - Mob - [shop coupon],November,Exact (1:1 SKAG),Mobile,Coupon,Increase bid,1.123242889833279,99526,38273,5961,32668,105480.79369295678,45562.025487729785,6317.655800531674,34622.57669715966
+Shop - 1:1 - Desk - [shop coupon],November,Exact (1:1 SKAG),Desktop,Coupon,Decrease bid,0.8652362329563471,25283,27336,4080,23857,23517.759974085766,22000.726011462793,3795.137471592371,22191.32222053412
+Shop - 1:1 - Desk - [shop promo code],November,Exact (1:1 SKAG),Desktop,Promo Code,Decrease bid,0.947718253968254,23538,37729,5782,34518,22914.436477049014,34809.209670912875,5628.8245267353805,33603.55673017154
+Shop - Exact - Mob - Sale,November,Exact (themed),Mobile,Sale,Hold (low data),1.0,2078,2597,62,427,2078.0,2597.0,62.0,427.0
+Shop - 1:1 - Desk - [shop coupon code],November,Exact (1:1 SKAG),Desktop,Coupon Code,Decrease bid,0.9615544472152951,14393,18641,2713,16555,14113.614983914395,17576.404050932313,2660.3374870673074,16233.648027423249
+Shop - Phrase - Mob - Offer,November,Phrase,Mobile,Offer,Decrease bid,0.9038461538461539,7159,5075,532,3260,6806.120276011765,4360.916970665506,505.77678262861554,3099.3088559573057
+Shop - Phrase - Mob - Promo Code,November,Phrase,Mobile,Promo Code,Decrease bid,0.8204607046070461,10147,5764,773,4472,9191.080146947646,4283.617169481558,700.1778805154755,4050.705668389659
+Shop - Exact - Mob - Coupon Code,November,Exact (themed),Mobile,Coupon Code,Increase bid,1.1453839516824849,19058,9302,1345,8134,20396.36942836883,11402.576007752765,1439.454133757796,8705.219274338968
+Shop - 1:1 - Mob - [shop promo code],November,Exact (1:1 SKAG),Mobile,Promo Code,Increase bid,1.0681293302540413,57405,43542,7563,42440,59328.264133434786,48066.680931235634,7816.386406082524,43861.88537275451
+Shop - Phrase - Mob - Discount Code,November,Phrase,Mobile,Discount Code,Increase bid,1.2,5216,2916,277,1981,5713.841719893892,3833.1815464441543,303.438296857862,2170.076772835468
+Shop - Exact - Mob - Discount Code,November,Exact (themed),Mobile,Discount Code,Decrease bid,0.954471544715447,5540,2893,320,2003,5412.417099761308,2697.6954028530877,312.63059059993117,1956.8721030364443
+Shop - 1:1 - Mob - [shop discount code],November,Exact (1:1 SKAG),Mobile,Discount Code,Increase bid,1.2,8012,5651,808,4773,8776.706261462781,7428.432413908064,885.1196529283484,5228.559533944315
+Shop - Exact - Desk - Sale,November,Exact (themed),Desktop,Sale,Decrease bid,0.8,1689,1118,85,422,1510.687525598858,799.9756796303249,76.02631123499285,377.4482746019645
+Shop - Phrase - Desk - Promo Code,November,Phrase,Desktop,Promo Code,Hold (on target),1.0017204301075269,8281,10823,1640,10223,8288.120379647418,10850.942332180235,1641.4101464342189,10231.790199388426
+Shop - Phrase - Desk - Offer,November,Phrase,Desktop,Offer,Decrease bid,0.9458917835671342,1663,1600,182,1164,1617.3833787905626,1471.9130716786947,177.0076818640303,1132.0711081853367
+Shop - Phrase - Mob - Sale,November,Phrase,Mobile,Sale,Hold (low data),1.0,927,376,20,76,927.0,376.0,20.0,76.0
+Shop - Phrase - Mob - Coupon Code,November,Phrase,Mobile,Coupon Code,Increase bid,1.2,1844,861,88,573,2020.0007920790524,1131.813892828675,96.39917012090922,627.6900509009203
+Shop - Phrase - Desk - Discount Code,November,Phrase,Desktop,Discount Code,Hold (low data),1.0,975,1102,108,844,975.0,1102.0,108.0,844.0
+Shop - Exact - Desk - Discount Code,November,Exact (themed),Desktop,Discount Code,Decrease bid,0.985655737704918,1348,1315,164,1061,1338.2970461024552,1286.8076508541712,162.81952192937882,1053.3628827260422
+Shop - Phrase - Desk - Coupon Code,November,Phrase,Desktop,Coupon Code,Decrease bid,0.8353808353808353,1977,2616,382,2368,1806.9615992406207,1997.3974972982637,349.14483101159186,2164.332355590182
+Shop - Phrase - Desk - Sale,November,Phrase,Desktop,Sale,Hold (low data),1.0,667,386,30,165,667.0,386.0,30.000000000000004,165.00000000000003
+Shop - Exact - Mob - Competitor,November,Exact (themed),Mobile,Competitor,Hold (low data),1.0,871,402,54,268,871.0,402.0,54.0,268.0
+Shop - 1:1 - Desk - [shop promo],November,Exact (1:1 SKAG),Desktop,Promo,Increase bid,1.056872037914692,708,1039,137,910,727.8543159268002,1128.8835879541318,140.84186621747403,935.5189653861414
+Shop - Exact - Desk - Competitor,November,Exact (themed),Desktop,Competitor,Hold (low data),1.0,341,342,43,258,341.0,342.0,43.0,258.0
+Shop - 1:1 - Mob - [shop coupon code],November,Exact (1:1 SKAG),Mobile,Coupon Code,Increase bid,1.1060901001112347,42283,24149,4349,24071,44469.37706001839,28092.145517151228,4573.878883570702,25315.667649213694
+Shop - Exact - Desk - Offer,November,Exact (themed),Desktop,Offer,Hold (low data),1.0,434,553,71,496,434.0,553.0,71.0,495.99999999999994
+Shop - Exact - Mob - Promo Code,November,Exact (themed),Mobile,Promo Code,Increase bid,1.0151382823871908,19009,12189,2095,12145,19152.341357143603,12466.825654458675,2110.7977875330553,12236.581923431482
+Shop - Exact - Desk - Free Shipping,November,Exact (themed),Desktop,Free Shipping,Hold (low data),1.0,354,134,55,95,354.0,134.0,55.00000000000001,95.00000000000001
+Shop - Exact - Mob - Free Shipping,November,Exact (themed),Mobile,Free Shipping,Hold (low data),1.0,618,118,52,93,618.0,118.0,52.0,93.0
+Shop - Phrase - Mob - Competitor,November,Phrase,Mobile,Competitor,Hold (low data),1.0,32,18,2,7,32.0,18.0,2.0,7.0
+Shop - Phrase - Desk - Free Shipping,November,Phrase,Desktop,Free Shipping,Hold (low data),1.0,9,2,0,0,9.0,2.0,0.0,0.0
+Shop - Phrase - Mob - Free Shipping,November,Phrase,Mobile,Free Shipping,Hold (low data),1.0,31,7,2,7,31.0,7.0,2.0,7.0
+Shop - 1:1 - Mob - [shop promo],November,Exact (1:1 SKAG),Mobile,Promo,Decrease bid,0.9029126213592233,1975,1118,214,1121,1876.6788600315506,959.2026928495535,203.3464688844313,1065.193418782465
+Shop - Exact - Mob - Offer,November,Exact (themed),Mobile,Offer,Increase bid,1.0172413793103448,1235,641,85,676,1245.601052808892,657.6488373053119,85.72962711640147,681.8026815374988
+Shop - Exact - Desk - Black Friday/Cyber Monday,November,Exact (themed),Desktop,Black Friday/Cyber Monday,Hold (new ad group),1.0,24,3,7,45,24.0,3.0,7.0,45.0
+Shop - 1:1 - Desk - [shop discount code],November,Exact (1:1 SKAG),Desktop,Discount Code,Increase bid,1.0906567992599445,2725,3182,512,3227,2845.8405427930475,3624.368456611006,534.7047184990973,3370.101809758959
+Shop - Exact - Desk - Coupon Code,November,Exact (themed),Desktop,Coupon Code,Decrease bid,0.9538638985005766,5553,5982,919,6047,5423.390543392497,5572.832974036838,897.5501367508924,5905.860366629648
+Shop - Exact - Mob - Black Friday/Cyber Monday,November,Exact (themed),Mobile,Black Friday/Cyber Monday,Hold (new ad group),1.0,266,44,24,160,266.0,44.0,24.0,160.0
+Shop - Exact - Desk - Promo Code,November,Exact (themed),Desktop,Promo Code,Increase bid,1.0557768924302788,7726,10914,1731,11223,7938.542607122519,11839.740346790843,1778.6198877723375,11531.745234239714
