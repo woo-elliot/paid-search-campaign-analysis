@@ -1,7 +1,13 @@
 """Generate dashboard/paid_search_dashboard.twbx (Tableau workbook + .hyper extracts) from dashboard/tableau_data/*.csv.
 
 Run from the repo root:  .venv/bin/python dashboard/build_twb.py
-Then open the .twbx in Tableau Public and use File > Save to Tableau Public.
+Then open the .twbx in Tableau Public and use File > Save to Tableau Public As.
+
+Design notes
+- Dashboard size 1366 x 768 (Tableau "Generic Desktop"), two tabs: Overview and Detail.
+- Each chart reads a small pre-aggregated extract, so colour palettes can be bound to plain dimension columns
+  (Tableau ignores palettes bound to aggregate calculations) and no worksheet needs a filter.
+- Colours follow the notebook: blue = good / profit, red = bad / loss, greys = hold.
 """
 from pathlib import Path
 from xml.sax.saxutils import escape, quoteattr
@@ -12,190 +18,224 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 TD = ROOT / "dashboard" / "tableau_data"
-TWBX = ROOT / "dashboard" / "paid_search_dashboard.twbx"
+TWBX = Path(__import__("os").environ.get("TWBX_OUT", ROOT / "dashboard" / "paid_search_dashboard.twbx"))
 REPO_URL = "github.com/woo-elliot/paid-search-campaign-analysis"
+W, H = 1366, 768
 
-FMT_USD = "c&quot;$&quot;#,##0"
+BLUE, RED, GREY, DARKGREY, INK, MUTED = "#257de0", "#ec4647", "#b5b5b5", "#7a7a7a", "#191919", "#6b6b6b"
+FMT_USD = "c&quot;$&quot;#,##0;-&quot;$&quot;#,##0"
 FMT_USD2 = "c&quot;$&quot;#,##0.00"
-FMT_X = "n#,##0.00"
+FMT_X = "n0.00"
 FMT_PCT = "p0.0%"
+FMT_INT = "n#,##0"
 
 # ------------------------------------------------------------------ data
 fact = pd.read_csv(TD / "fact_adgroup_month.csv")
-fact["month_label"] = fact["month_start"].str[:7] + " " + fact["month"].str[:3]  # "2021-07 Jul" sorts correctly as text
-fact = fact[["ad_group", "month_label", "match_type", "device", "keyword_theme",
-             "impressions", "clicks", "conversions", "cost", "revenue"]]
+fact["month_label"] = fact["month"].str[:3]
+MONTH_ORDER = {"Jul": 1, "Aug": 2, "Sep": 3, "Oct": 4, "Nov": 5}
+
+
+def agg(df, by):
+    g = df.groupby(by)[["impressions", "clicks", "conversions", "cost", "revenue"]].sum().reset_index()
+    g["profit"] = g.revenue - g.cost
+    g["roas"] = g.revenue / g.cost
+    g["cpa"] = g.cost / g.conversions.where(g.conversions > 0)
+    g["breakeven_cpa"] = g.revenue / g.conversions.where(g.conversions > 0)
+    g["ctr"] = g.clicks / g.impressions
+    g["cvr"] = g.conversions / g.clicks
+    g["result"] = g.profit.ge(0).map({True: "Profit", False: "Loss"})
+    return g
+
+
+month = agg(fact, ["month_label"])
+month["month_order"] = month.month_label.map(MONTH_ORDER)
+theme = agg(fact, ["keyword_theme"])
+mtd = agg(fact, ["match_type", "device"])
+
+t = fact[["impressions", "clicks", "conversions", "cost", "revenue"]].sum()
+kpi = pd.DataFrame([
+    (1, "Spend", f"${t.cost / 1e3:,.0f}K"),
+    (2, "Revenue", f"${t.revenue / 1e3:,.0f}K"),
+    (3, "Profit", f"-${(t.cost - t.revenue) / 1e3:,.1f}K"),
+    (4, "ROAS", f"{t.revenue / t.cost:.2f}"),
+    (5, "CPA", f"${t.cost / t.conversions:.2f}"),
+    (6, "Break-even CPA", f"${t.revenue / t.conversions:.2f}"),
+    (7, "Conversions", f"{t.conversions / 1e3:,.1f}K"),
+    (8, "CTR / CVR", f"{t.clicks / t.impressions:.1%} / {t.conversions / t.clicks:.1%}"),
+], columns=["kpi_order", "kpi", "kpi_value"])
+
+
+def short(ag):
+    return ag.str.replace("Shop - ", "", regex=False).str.replace("1:1", "SKAG", regex=False)
+
 
 bids = pd.read_csv(TD / "bid_recommendations_dec.csv")
-bids["overview"] = (bids["cost"].rank(method="first", ascending=False) <= 15).map({True: "Yes", False: "No"})  # top 15 by spend
-bids = bids[["ad_group", "overview", "match_type", "device", "keyword_theme", "action", "multiplier",
+bids["ad_group_short"] = short(bids.ad_group)
+bids["bid_change"] = bids["multiplier"] - 1
+bids = bids[["ad_group_short", "ad_group", "match_type", "device", "keyword_theme", "action", "bid_change", "multiplier",
              "actual_cpa", "target_cpa", "conversions", "cost"]]
+bids_top = bids.nlargest(15, "cost")
 
 an = pd.read_csv(TD / "anomaly_flags.csv")
 an = an[an["flag_type"].str.startswith("Statistical")].copy()
-an["flag"] = an["ad_group"].str.replace("Shop - ", "", regex=False) + " | " + an["metric"] + " | " + an["month"].str[:3]
-an["overview"] = (an["robust_z"].abs().rank(method="first", ascending=False) <= 15).map({True: "Yes", False: "No"})
-an = an[["flag", "overview", "ad_group", "month", "metric", "prev_value", "value", "pct_change", "account_median_change", "robust_z", "direction"]]
+an["flag"] = short(an.ad_group).str.replace(" - ", " ", regex=False) + " · " + an.metric + " " + an.month.str[:3]
+an["strength"] = an.robust_z.abs()
+an = an[["flag", "ad_group", "month", "metric", "prev_value", "value", "pct_change", "account_median_change",
+         "robust_z", "strength", "direction"]]
+an_top = an.loc[an.robust_z.abs().nlargest(15).index]
 
-# (name, tableau datatype, role, type, format)
+
+def cols_for(df, fmts):
+    out = []
+    for c in df.columns:
+        if df[c].dtype == object or str(df[c].dtype) in ("str", "string"):
+            out.append((c, "string", "dimension", "nominal", None))
+        else:
+            out.append((c, "real", "measure", "quantitative", fmts.get(c, "n#,##0.00")))
+    return out
+
+
+MONEY = {"cost": FMT_USD, "revenue": FMT_USD, "profit": FMT_USD, "cpa": FMT_USD2, "breakeven_cpa": FMT_USD2,
+         "actual_cpa": FMT_USD2, "target_cpa": FMT_USD2, "roas": FMT_X, "ctr": FMT_PCT, "cvr": FMT_PCT,
+         "impressions": FMT_INT, "clicks": FMT_INT, "conversions": FMT_INT, "multiplier": "n0.00", "bid_change": "p+0%;-0%;0%",
+         "pct_change": "p+0%;-0%;0%", "strength": "n0.0", "account_median_change": FMT_PCT, "robust_z": "n0.0", "month_order": "n0", "kpi_order": "n0"}
+
 SOURCES = {
-    "fact": dict(caption="Ad group x month", df=fact, cols=[
-        ("ad_group", "string", "dimension", "nominal", None), ("month_label", "string", "dimension", "nominal", None),
-        ("match_type", "string", "dimension", "nominal", None), ("device", "string", "dimension", "nominal", None),
-        ("keyword_theme", "string", "dimension", "nominal", None),
-        ("impressions", "real", "measure", "quantitative", "n#,##0"), ("clicks", "real", "measure", "quantitative", "n#,##0"),
-        ("conversions", "real", "measure", "quantitative", "n#,##0"), ("cost", "real", "measure", "quantitative", FMT_USD),
-        ("revenue", "real", "measure", "quantitative", FMT_USD)]),
-    "bids": dict(caption="Bid recommendations", df=bids, cols=[
-        ("ad_group", "string", "dimension", "nominal", None), ("overview", "string", "dimension", "nominal", None),
-        ("match_type", "string", "dimension", "nominal", None),
-        ("device", "string", "dimension", "nominal", None), ("keyword_theme", "string", "dimension", "nominal", None),
-        ("action", "string", "dimension", "nominal", None), ("multiplier", "real", "measure", "quantitative", "n0.000"),
-        ("actual_cpa", "real", "measure", "quantitative", FMT_USD2), ("target_cpa", "real", "measure", "quantitative", FMT_USD2),
-        ("conversions", "real", "measure", "quantitative", "n#,##0"), ("cost", "real", "measure", "quantitative", FMT_USD)]),
-    "anom": dict(caption="Anomaly flags", df=an, cols=[
-        ("flag", "string", "dimension", "nominal", None), ("overview", "string", "dimension", "nominal", None), ("ad_group", "string", "dimension", "nominal", None),
-        ("month", "string", "dimension", "nominal", None), ("metric", "string", "dimension", "nominal", None),
-        ("prev_value", "real", "measure", "quantitative", "n#,##0.00"), ("value", "real", "measure", "quantitative", "n#,##0.00"),
-        ("pct_change", "real", "measure", "quantitative", FMT_PCT),
-        ("account_median_change", "real", "measure", "quantitative", FMT_PCT),
-        ("robust_z", "real", "measure", "quantitative", "n0.0"), ("direction", "string", "dimension", "nominal", None)]),
+    "kpi": ("Headline KPIs", kpi),
+    "month": ("By month", month),
+    "theme": ("By keyword theme", theme),
+    "mtd": ("By match type and device", mtd),
+    "bids_top": ("Bid recommendations (top 15 by spend)", bids_top),
+    "bids_all": ("Bid recommendations (all)", bids),
+    "anom_top": ("Anomaly flags (15 strongest)", an_top),
+    "anom_all": ("Anomaly flags (all)", an),
 }
-CALCS = {  # source: {name: (caption, formula, datatype, role, type, format)}
-    "fact": {
-        "Calculation_ROAS": ("ROAS", "SUM([revenue]) / SUM([cost])", "real", "measure", "quantitative", FMT_X),
-        "Calculation_Profit": ("Profit", "SUM([revenue]) - SUM([cost])", "real", "measure", "quantitative", FMT_USD),
-        "Calculation_CPA": ("CPA", "SUM([cost]) / SUM([conversions])", "real", "measure", "quantitative", FMT_USD2),
-        "Calculation_CPC": ("CPC", "SUM([cost]) / SUM([clicks])", "real", "measure", "quantitative", FMT_USD2),
-        "Calculation_CTR": ("CTR", "SUM([clicks]) / SUM([impressions])", "real", "measure", "quantitative", FMT_PCT),
-        "Calculation_CVR": ("CVR", "SUM([conversions]) / SUM([clicks])", "real", "measure", "quantitative", FMT_PCT),
-        "Calculation_BECPA": ("Break-even CPA", "SUM([revenue]) / SUM([conversions])", "real", "measure", "quantitative", FMT_USD2),
-        "Calculation_Sign": ("Profit or loss", 'IF SUM([revenue]) - SUM([cost]) >= 0 THEN "Profit" ELSE "Loss" END',
-                             "string", "measure", "nominal", None),
-    },
-    "bids": {}, "anom": {},
+COLS = {k: cols_for(df, MONEY) for k, (_, df) in SOURCES.items()}
+
+PALETTES = {  # source: (column, {value: colour})
+    "month": ("result", {"Profit": BLUE, "Loss": RED}),
+    "theme": ("result", {"Profit": BLUE, "Loss": RED}),
+    "bids_top": ("action", {"Decrease bid": RED, "Increase bid": BLUE, "Hold (low data)": GREY,
+                            "Hold (on target)": DARKGREY, "Cut (spend, no conversions)": "#8b1e1e"}),
+    "anom_top": ("direction", {"worse": RED, "better": BLUE}),
 }
+PALETTES["bids_all"] = PALETTES["bids_top"]
+PALETTES["anom_all"] = PALETTES["anom_top"]
 
 
-def ds_name(key):
-    return f"federated.paidsearch_{key}"
+# ------------------------------------------------------------------ xml helpers
+def ds(key):
+    return f"federated.ps_{key}"
 
 
-def D(key):
-    return f"[{ds_name(key)}]"
-
-
-def col_decl(name, dt, role, typ, fmt=None, caption=None, formula=None):
-    a = f"caption={quoteattr(caption)} " if caption else ""
+def col_decl(key, name):
+    n, dt, role, typ, fmt = next(c for c in COLS[key] if c[0] == name)
     f = f" default-format='{fmt}'" if fmt else ""
-    if formula:
-        return (f"<column {a}datatype='{dt}'{f} name='[{name}]' role='{role}' type='{typ}'>"
-                f"<calculation class='tableau' formula={quoteattr(formula)} /></column>")
-    return f"<column {a}datatype='{dt}'{f} name='[{name}]' role='{role}' type='{typ}' />"
+    cap = name.replace("_", " ").replace("roas", "ROAS").replace("cpa", "CPA").replace("ctr", "CTR").replace("cvr", "CVR")
+    cap = cap[0].upper() + cap[1:]
+    return f"<column caption={quoteattr(cap)} datatype='{dt}'{f} name='[{n}]' role='{role}' type='{typ}' />"
 
 
-def palette(field, mapping):
-    maps = "".join(f"<map to='{c}'><bucket>&quot;{escape(k)}&quot;</bucket></map>" for k, c in mapping.items())
-    return f"<encoding attr='color' field='{field}' type='palette'>{maps}</encoding>"
+def is_dim(key, name):
+    return next(c[3] for c in COLS[key] if c[0] == name) == "nominal"
 
 
-PAL = {
-    "fact": [("[usr:Calculation_Sign:nk]", {"Profit": "#257de0", "Loss": "#ec4647"})],
-    "bids": [("[none:action:nk]", {"Decrease bid": "#ec4647", "Increase bid": "#257de0", "Hold (low data)": "#a6a6a6",
-                                   "Hold (on target)": "#7a7a7a", "Cut (spend, no conversions)": "#8b1e1e"})],
-    "anom": [("[none:direction:nk]", {"worse": "#ec4647", "better": "#257de0"})],
-}
+def ci(key, name):
+    """column-instance name: dimensions -> none:..:nk, measures -> sum:..:qk"""
+    return f"[none:{name}:nk]" if is_dim(key, name) else f"[sum:{name}:qk]"
+
+
+def F(key, name):
+    return f"[{ds(key)}].{ci(key, name)}"
 
 
 def datasource_xml(key):
-    s = SOURCES[key]
-    cols = "\n".join(col_decl(n, dt, r, t, f) for n, dt, r, t, f in s["cols"])
-    calcs = "\n".join(col_decl(k, v[2], v[3], v[4], v[5], v[0], v[1]) for k, v in CALCS[key].items())
-    pals = "".join(palette(f, m) for f, m in PAL[key])
+    caption, _ = SOURCES[key]
+    cols = "\n".join(col_decl(key, c[0]) for c in COLS[key])
+    style = ""
+    if key in PALETTES:
+        col, mapping = PALETTES[key]
+        maps = "".join(f"<map to='{c}'><bucket>&quot;{escape(v)}&quot;</bucket></map>" for v, c in mapping.items())
+        style = (f"<column-instance column='[{col}]' derivation='None' name='[none:{col}:nk]' pivot='key' type='nominal' />"
+                 f"<style><style-rule element='mark'><encoding attr='color' field='[none:{col}:nk]' type='palette'>"
+                 f"{maps}</encoding></style-rule></style>")
     return f"""
-<datasource caption={quoteattr(s['caption'])} inline='true' name='{ds_name(key)}' version='18.1'>
+<datasource caption={quoteattr(caption)} inline='true' name='{ds(key)}' version='18.1'>
   <connection class='federated'>
     <named-connections>
-      <named-connection caption='{key}' name='hyper.paidsearch_{key}'>
+      <named-connection caption='{key}' name='hyper.ps_{key}'>
         <connection authentication='auth-none' author-locale='en_US' class='hyper' dbname='Data/{key}.hyper' default-settings='yes' port='' sslmode='' username='tableau_internal_user' />
       </named-connection>
     </named-connections>
-    <relation connection='hyper.paidsearch_{key}' name='Extract' table='[Extract].[Extract]' type='table' />
+    <relation connection='hyper.ps_{key}' name='Extract' table='[Extract].[Extract]' type='table' />
   </connection>
   <aliases enabled='yes' />
 {cols}
-{calcs}
-  <style><style-rule element='mark'>{pals}</style-rule></style>
+{style}
 </datasource>"""
 
 
-def deps(key, instances):
-    """instances: list of (column, derivation) -> declares the column (or calc) and its instance."""
-    out, seen = [], set()
-    for col, deriv in instances:
-        if col in seen:
-            continue
-        seen.add(col)
-        if col in CALCS[key]:
-            v = CALCS[key][col]
-            out.append(col_decl(col, v[2], v[3], v[4], v[5], v[0], v[1]))
-        else:
-            n, dt, r, t, f = next(c for c in SOURCES[key]["cols"] if c[0] == col)
-            out.append(col_decl(n, dt, r, t, f))
-    for col, deriv in instances:
-        out.append(f"<column-instance column='[{col}]' derivation='{deriv}' name='{inst(key, col, deriv)}' pivot='key' "
-                   f"type='{inst_type(key, col, deriv)}' />")
-    return f"<datasource-dependencies datasource='{ds_name(key)}'>\n" + "\n".join(dict.fromkeys(out)) + "\n</datasource-dependencies>"
+def title_xml(title, subtitle):
+    sub = (f"<run>Æ&#10;</run><run fontcolor='{MUTED}' fontsize='9'>{escape(subtitle)}</run>") if subtitle else ""
+    return (f"<layout-options><title><formatted-text><run bold='true' fontcolor='{INK}' fontsize='11'>{escape(title)}</run>"
+            f"{sub}</formatted-text></title></layout-options>")
 
 
-def inst_type(key, col, deriv):
-    if col in CALCS[key]:
-        return CALCS[key][col][4]
-    return "quantitative" if deriv == "Sum" else "nominal"
-
-
-def inst(key, col, deriv):
-    if deriv == "User":
-        code = "qk" if CALCS[key][col][4] == "quantitative" else "nk"
-        return f"[usr:{col}:{code}]"
-    if deriv == "Sum":
-        return f"[sum:{col}:qk]"
-    return f"[none:{col}:nk]"
-
-
-def F(key, col, deriv):
-    return f"{D(key)}.{inst(key, col, deriv)}"
-
-
-def member_filter(key, col, member):
-    field = inst(key, col, "None")
-    return (f"<filter class='categorical' column='{D(key)}.{field}'>"
-            f"<groupfilter function='member' level='{field}' member='&quot;{escape(member)}&quot;' "
-            f"user:ui-domain='database' user:ui-enumeration='inclusive' user:ui-marker='enumerate' /></filter>")
-
-
-def worksheet(name, title, key, instances, mark, encodings, rows, cols, sort="", label=False, filters="", slices=""):
-    lab = ("<style><style-rule element='mark'><format attr='mark-labels-show' value='true' />"
-           "<format attr='mark-labels-cull' value='true' /></style-rule></style>") if label else ""
+def worksheet(name, key, title, subtitle, mark, rows, cols, used, color=None, text=None, tooltips=(), sort_by=None,
+              sort_dir="ASC", sort_field=None, labels=False, hide_axis=(), extra_style="", ramp=None):
+    used = list(dict.fromkeys(used))
+    on_shelf = {color, text}
+    tooltips = [c for c in tooltips if c not in on_shelf]  # a field on two encodings invalidates the sheet
+    ramp_xml = ""
+    if ramp:
+        ramp_xml = (f"<style-rule element='mark'><encoding attr='color' field='{F(key, color)}' type='custom-interpolated'>"
+                    "<color-palette custom='true' name='' type='ordered-sequential'>"
+                    + "".join(f"<color>{c}</color>" for c in ramp) + "</color-palette></encoding></style-rule>")
+    deps = "\n".join([col_decl(key, c) for c in used] +
+                     [f"<column-instance column='[{c}]' derivation='{'None' if is_dim(key, c) else 'Sum'}' "
+                      f"name='{ci(key, c)}' pivot='key' type='{'nominal' if is_dim(key, c) else 'quantitative'}' />"
+                      for c in used])
+    enc = ""
+    if color:
+        enc += f"<color column='{F(key, color)}' />"
+    if text:
+        enc += f"<text column='{F(key, text)}' />"
+    enc += "".join(f"<tooltip column='{F(key, c)}' />" for c in tooltips)
+    sort = (f"<computed-sort column='{F(key, sort_field)}' direction='{sort_dir}' using='{F(key, sort_by)}' />"
+            if sort_by else "")
+    axis = "".join(f"<format attr='title' class='0' field='{F(key, c)}' scope='{scope}' value='' />" for c, scope in hide_axis)
+    lab = ("<format attr='mark-labels-show' value='true' /><format attr='mark-labels-cull' value='false' />"
+           if labels else "")
     return f"""
 <worksheet name={quoteattr(name)}>
-  <layout-options><title><formatted-text><run fontsize='11' bold='true'>{escape(title)}</run></formatted-text></title></layout-options>
+  {title_xml(title, subtitle)}
   <table>
     <view>
-      <datasources><datasource caption={quoteattr(SOURCES[key]['caption'])} name='{ds_name(key)}' /></datasources>
-      {deps(key, instances)}
-      {filters}
+      <datasources><datasource caption={quoteattr(SOURCES[key][0])} name='{ds(key)}' /></datasources>
+      <datasource-dependencies datasource='{ds(key)}'>
+{deps}
+      </datasource-dependencies>
       {sort}
-      {slices}
       <aggregation value='true' />
     </view>
-    <style />
+    <style>
+      <style-rule element='axis'>{axis}</style-rule>
+      <style-rule element='worksheet'>
+        <format attr='display-field-labels' scope='cols' value='false' />
+        <format attr='display-field-labels' scope='rows' value='false' />
+      </style-rule>
+      <style-rule element='table'><format attr='show-null-value-warning' value='false' /></style-rule>
+      <style-rule element='gridline'><format attr='line-visibility' scope='cols' value='off' /></style-rule>
+      <style-rule element='header'><format attr='color' value='{MUTED}' /><format attr='font-size' value='9' /></style-rule>
+      {ramp_xml}
+      {extra_style}
+    </style>
     <panes>
       <pane selection-relaxation-option='selection-relaxation-allow'>
         <view><breakdown value='auto' /></view>
         <mark class='{mark}' />
-        <encodings>{encodings}</encodings>
-        {lab}
+        <encodings>{enc}</encodings>
+        <style><style-rule element='mark'>{lab}</style-rule></style>
       </pane>
     </panes>
     <rows>{rows}</rows>
@@ -204,109 +244,96 @@ def worksheet(name, title, key, instances, mark, encodings, rows, cols, sort="",
 </worksheet>"""
 
 
-def tips(key, cols):
-    return "".join(f"<tooltip column='{F(key, c, d)}' />" for c, d in cols)
+# ------------------------------------------------------------------ worksheets
+WS = {}
+
+WS["KPIs"] = worksheet(
+    "KPIs", "kpi", "Jul-Nov 2021 at a glance", None, "Text",
+    rows="", cols=F("kpi", "kpi"), used=["kpi", "kpi_value", "kpi_order"], text="kpi_value",
+    sort_by="kpi_order", sort_field="kpi",
+    extra_style=(f"<style-rule element='cell'><format attr='font-size' value='18' /><format attr='font-weight' value='bold' />"
+                 f"<format attr='color' value='#1f3a5f' /><format attr='text-align' value='center' /></style-rule>"
+                 f"<style-rule element='header'><format attr='font-size' value='9' /><format attr='color' value='{MUTED}' />"
+                 f"<format attr='text-align' value='center' /></style-rule>"
+                 "<style-rule element='gridline'><format attr='line-visibility' scope='rows' value='off' /></style-rule>"))
+
+MONTH_TIPS = ["cost", "revenue", "roas", "cpa", "breakeven_cpa", "conversions", "ctr", "cvr"]
+WS["Profit by Month"] = worksheet(
+    "Profit by Month", "month", "Profit by month", "Revenue minus cost. Only October cleared break-even.", "Bar",
+    rows=F("month", "profit"), cols=F("month", "month_label"),
+    used=["month_label", "month_order", "profit", "result"] + MONTH_TIPS, color="result", tooltips=MONTH_TIPS,
+    sort_by="month_order", sort_field="month_label", labels=True, hide_axis=[("profit", "rows")])
+
+WS["ROAS by Month"] = worksheet(
+    "ROAS by Month", "month", "ROAS by month", "Revenue / cost. Break-even = 1.00; the account averaged 0.88.", "Line",
+    rows=F("month", "roas"), cols=F("month", "month_label"),
+    used=["month_label", "month_order", "roas"] + MONTH_TIPS, tooltips=MONTH_TIPS,
+    sort_by="month_order", sort_field="month_label", labels=True, hide_axis=[("roas", "rows")])
+
+WS["Match Type x Device"] = worksheet(
+    "Match Type x Device", "mtd", "ROAS by match type and device", "Darker = better. Phrase on mobile is the weakest cell.",
+    "Square", rows=F("mtd", "match_type"), cols=F("mtd", "device"),
+    used=["match_type", "device", "roas", "cost", "cpa", "cvr", "profit"], color="roas", text="roas",
+    tooltips=["cost", "cpa", "cvr", "profit"], ramp=["#e3eefb", "#9cc3f2", "#4f97e8", "#1d5fae"], labels=True,
+    extra_style=("<style-rule element='cell'><format attr='font-size' value='13' /><format attr='font-weight' value='bold' />"
+                 "<format attr='text-align' value='center' /></style-rule>"))
+
+WS["Keyword Theme Profit"] = worksheet(
+    "Keyword Theme Profit", "theme", "Profit by keyword theme", "Coupon/promo themes carry the spend; 'Sale' converts worst (ROAS 0.40).",
+    "Bar", rows=F("theme", "keyword_theme"), cols=F("theme", "profit"),
+    used=["keyword_theme", "profit", "result", "roas", "cost", "cpa", "breakeven_cpa", "cvr"], color="result",
+    tooltips=["roas", "cost", "cpa", "breakeven_cpa", "cvr"], sort_by="profit", sort_field="keyword_theme",
+    labels=True, hide_axis=[("profit", "cols")])
 
 
-FACT_TIPS = [("Calculation_ROAS", "User"), ("Calculation_CPA", "User"), ("Calculation_BECPA", "User"),
-             ("Calculation_CTR", "User"), ("Calculation_CPC", "User"), ("Calculation_CVR", "User"),
-             ("cost", "Sum"), ("revenue", "Sum"), ("conversions", "Sum")]
-
-# 1. Profit by month
-ws1 = worksheet(
-    "Profit by Month", "Profit (revenue - cost) by month", "fact",
-    [("month_label", "None"), ("Calculation_Profit", "User"), ("Calculation_Sign", "User")] + FACT_TIPS,
-    "Bar", f"<color column='{F('fact', 'Calculation_Sign', 'User')}' />" + tips("fact", FACT_TIPS),
-    F("fact", "Calculation_Profit", "User"), F("fact", "month_label", "None"), label=True)
-
-# 2. ROAS by month
-ws2 = worksheet(
-    "ROAS by Month", "ROAS (revenue / cost) by month - break-even is 1.00", "fact",
-    [("month_label", "None"), ("Calculation_ROAS", "User")] + FACT_TIPS,
-    "Line", tips("fact", FACT_TIPS),
-    F("fact", "Calculation_ROAS", "User"), F("fact", "month_label", "None"), label=True)
-
-# 3. Match type x device heat table
-ws3 = worksheet(
-    "Match Type x Device", "ROAS by match type and device", "fact",
-    [("match_type", "None"), ("device", "None"), ("Calculation_ROAS", "User")] + FACT_TIPS,
-    "Square",
-    f"<color column='{F('fact', 'Calculation_ROAS', 'User')}' /><text column='{F('fact', 'Calculation_ROAS', 'User')}' />"
-    + tips("fact", FACT_TIPS),
-    F("fact", "match_type", "None"), F("fact", "device", "None"))
-
-# 4. Keyword theme profit
-ws4 = worksheet(
-    "Keyword Theme Profit", "Profit by keyword theme, Jul-Nov 2021", "fact",
-    [("keyword_theme", "None"), ("Calculation_Profit", "User"), ("Calculation_Sign", "User")] + FACT_TIPS,
-    "Bar", f"<color column='{F('fact', 'Calculation_Sign', 'User')}' />" + tips("fact", FACT_TIPS),
-    F("fact", "keyword_theme", "None"), F("fact", "Calculation_Profit", "User"),
-    sort=f"<computed-sort column='{F('fact', 'keyword_theme', 'None')}' direction='ASC' using='{F('fact', 'Calculation_Profit', 'User')}' />",
-    label=True)
-
-# 5. Bid recommendations (overview: top 15 by spend; detail: all 39)
-BID_TIPS = [("action", "None"), ("actual_cpa", "Sum"), ("target_cpa", "Sum"), ("conversions", "Sum"), ("cost", "Sum")]
-
-
-def bid_sheet(name, title, top_only):
-    inst_ = [("ad_group", "None"), ("multiplier", "Sum")] + BID_TIPS + ([("overview", "None")] if top_only else [])
+def bids_ws(name, key, title, subtitle):
     return worksheet(
-        name, title, "bids", inst_,
-        "Bar", f"<color column='{F('bids', 'action', 'None')}' />" + tips("bids", BID_TIPS),
-        F("bids", "ad_group", "None"), F("bids", "multiplier", "Sum"),
-        sort=f"<computed-sort column='{F('bids', 'ad_group', 'None')}' direction='ASC' using='{F('bids', 'multiplier', 'Sum')}' />",
-        label=True,
-        filters=member_filter("bids", "overview", "Yes") if top_only else "",
-        slices=f"<slices><column>{F('bids', 'overview', 'None')}</column></slices>" if top_only else "")
+        name, key, title, subtitle, "Bar", rows=F(key, "ad_group_short"), cols=F(key, "bid_change"),
+        used=["ad_group_short", "bid_change", "action", "multiplier", "actual_cpa", "target_cpa", "conversions", "cost"],
+        color="action", tooltips=["multiplier", "actual_cpa", "target_cpa", "conversions", "cost"], sort_by="bid_change",
+        sort_field="ad_group_short", labels=True, hide_axis=[("bid_change", "cols")])
 
 
-ws5 = bid_sheet("Bid Recs (Top 15)", "Next-cycle bid multiplier, 15 highest-spend ad groups (1.0 = no change)", True)
-ws5b = bid_sheet("Bid Recs (All)", "Next-cycle bid multiplier, all 39 ad groups (from November data; 1.0 = no change)", False)
-
-# 6. Anomaly flags (overview: 15 strongest; detail: all 32)
-AN_TIPS = [("prev_value", "Sum"), ("value", "Sum"), ("pct_change", "Sum"), ("account_median_change", "Sum"), ("direction", "None")]
-
-
-def anom_sheet(name, title, top_only):
-    inst_ = [("flag", "None"), ("robust_z", "Sum")] + AN_TIPS + ([("overview", "None")] if top_only else [])
+def anom_ws(name, key, title, subtitle):
     return worksheet(
-        name, title, "anom", inst_,
-        "Bar", f"<color column='{F('anom', 'direction', 'None')}' />" + tips("anom", AN_TIPS),
-        F("anom", "flag", "None"), F("anom", "robust_z", "Sum"),
-        sort=f"<computed-sort column='{F('anom', 'flag', 'None')}' direction='DESC' using='{F('anom', 'robust_z', 'Sum')}' />",
-        label=True,
-        filters=member_filter("anom", "overview", "Yes") if top_only else "",
-        slices=f"<slices><column>{F('anom', 'overview', 'None')}</column></slices>" if top_only else "")
+        name, key, title, subtitle, "Bar", rows=F(key, "flag"), cols=F(key, "strength"),
+        used=["flag", "strength", "direction", "pct_change", "prev_value", "value", "account_median_change", "robust_z"],
+        color="direction", text="pct_change",
+        tooltips=["prev_value", "value", "account_median_change", "robust_z"], sort_by="strength", sort_field="flag",
+        sort_dir="DESC", labels=True, hide_axis=[("strength", "cols")])
 
 
-ws6 = anom_sheet("Anomalies (Top 15)", "15 strongest anomaly flags (robust z of MoM change vs account)", True)
-ws6b = anom_sheet("Anomalies (All)", "All 32 anomaly flags: month-over-month change vs account (robust z, |z| >= 3)", False)
+WS["Bid Recs (Top 15)"] = bids_ws("Bid Recs (Top 15)", "bids_top", "Next-cycle bid multipliers",
+                                  "Recommended change to max CPC, 15 highest-spend ad groups (from November data).")
+WS["Anomalies (Top 15)"] = anom_ws("Anomalies (Top 15)", "anom_top", "Biggest anomalies",
+                                   "Bar = strength vs the account's own move (|robust z|); label = month-over-month change. Red = worse.")
+WS["Bid Recs (All)"] = bids_ws("Bid Recs (All)", "bids_all", "Next-cycle bid multipliers: all 39 ad groups",
+                               "Change to max CPC. Target CPA = revenue per conversion / target ROAS 1.0; capped at +/-20%; hold under 30 conversions.")
+WS["Anomalies (All)"] = anom_ws("Anomalies (All)", "anom_all", "All 32 anomaly flags",
+                                "Bar = |robust z| of the month-over-month change after removing the account's move that month (flag at 3). Label = raw change.")
 
-OVERVIEW = ["Profit by Month", "ROAS by Month", "Match Type x Device", "Keyword Theme Profit", "Bid Recs (Top 15)", "Anomalies (Top 15)"]
+OVERVIEW = ["KPIs", "Profit by Month", "ROAS by Month", "Match Type x Device", "Keyword Theme Profit",
+            "Bid Recs (Top 15)", "Anomalies (Top 15)"]
 DETAIL = ["Bid Recs (All)", "Anomalies (All)"]
-SHEETS = OVERVIEW + DETAIL
-W, H = 1366, 768  # Tableau "Generic Desktop" preset: fits a 1080p monitor's browser window without scrolling
 
-# ------------------------------------------------------------------ dashboard
-t = fact[["impressions", "clicks", "conversions", "cost", "revenue"]].sum()
-kpi = (f"Spend ${t.cost:,.0f}   |   Revenue ${t.revenue:,.0f}   |   ROAS {t.revenue / t.cost:.2f}   |   "
-       f"Profit -${(t.cost - t.revenue):,.0f}   |   Conversions {t.conversions:,.0f}   |   CPA ${t.cost / t.conversions:.2f} "
-       f"(break-even ${t.revenue / t.conversions:.2f})")
-takeaways = ("Takeaways: the account ran below break-even in 4 of 5 months. Phrase on mobile (ROAS 0.72) and 'Sale' keywords "
-             "(ROAS 0.40) are the biggest leaks. The target-CPA rule recommends lowering bids on 26 of 39 ad groups.")
-footer = ("Data: Kaggle 'Shopping Mall Paid Search Campaign Dataset' (CC0), described by its uploader as a real, anonymized 2021 "
-          "Google Search campaign. Monthly data (Jul-Nov 2021), so this is a month-over-month report. ROAS = revenue / cost. "
-          "Bid multipliers come from a target-CPA rule (target CPA = revenue per conversion / target ROAS 1.0, capped at +/-20%) "
-          f"applied to November. Projected impacts are simulations, not observed results. Code and method: {REPO_URL}")
+# ------------------------------------------------------------------ dashboards
+footer = ("Data: Kaggle 'Shopping Mall Paid Search Campaign Dataset' (CC0), described by its uploader as a real, anonymized "
+          "2021 Google Search campaign; monthly data, so this is a month-over-month report. Bid multipliers come from a "
+          "target-CPA rule and are recommendations, not observed results. Method and code: " + REPO_URL)
 
 
-def text_zone(zid, x, y, w, h, text, size, bold=False, color="#191919"):
-    b = " bold='true'" if bold else ""
-    return (f"<zone h='{h}' id='{zid}' type-v2='text' w='{w}' x='{x}' y='{y}'><formatted-text>"
-            f"<run fontalignment='0' fontcolor='{color}' fontsize='{size}'{b}>{escape(text)}</run></formatted-text></zone>")
+def text_zone(zid, x, y, w, h, runs):
+    body = "".join("<run>Æ&#10;</run>" if txt == "\n" else
+                   f"<run fontalignment='0' fontcolor='{c}' fontsize='{s}'{' bold=' + chr(39) + 'true' + chr(39) if b else ''}>"
+                   f"{escape(txt)}</run>" for txt, s, b, c in runs)
+    return f"<zone h='{h}' id='{zid}' type-v2='text' w='{w}' x='{x}' y='{y}'><formatted-text>{body}</formatted-text></zone>"
 
 
-DS_LIST = "".join(f"<datasource caption={quoteattr(SOURCES[k]['caption'])} name='{ds_name(k)}' />" for k in SOURCES)
+def sheet_zone(zid, name, x, y, w, h):
+    return f"<zone h='{h}' id='{zid}' name={quoteattr(name)} w='{w}' x='{x}' y='{y}' />"
+
+
+DS_LIST = "".join(f"<datasource caption={quoteattr(c)} name='{ds(k)}' />" for k, (c, _) in SOURCES.items())
 
 
 def dashboard(name, zones):
@@ -323,42 +350,52 @@ def dashboard(name, zones):
 </dashboard>"""
 
 
-def sheet_zone(zid, name, x, y, w, h):
-    return f"<zone h='{h}' id='{zid}' name={quoteattr(name)} w='{w}' x='{x}' y='{y}' />"
+SUB = ("Anonymized US shopping-mall coupon campaign, Google Search, Jul-Nov 2021. The account lost money in 4 of 5 months: "
+       "each conversion earned $5.85 but cost $6.62. Full lists on the Detail tab.")
 
-
-# Overview: header (0-11.5%), two rows of three charts, footer (95-100%)
-cw, gap, x0 = 32000, 1000, 1000
+cw, gap, x0 = 32333, 500, 750
 xs = [x0, x0 + cw + gap, x0 + 2 * (cw + gap)]
-overview_zones = "\n".join([
-    text_zone(2, 1000, 500, 98000, 4200, "Paid Search Performance and Bid Recommendations: Jul-Nov 2021", 16, True),
-    text_zone(3, 1000, 4700, 98000, 3300, kpi, 11, True, "#1f3a5f"),
-    text_zone(4, 1000, 8000, 98000, 3500, takeaways + "  Full lists on the Detail tab.", 9, False, "#444444"),
-    sheet_zone(5, "Profit by Month", xs[0], 12000, cw, 34000),
-    sheet_zone(6, "ROAS by Month", xs[1], 12000, cw, 34000),
-    sheet_zone(7, "Match Type x Device", xs[2], 12000, cw, 34000),
-    sheet_zone(8, "Keyword Theme Profit", xs[0], 47000, cw, 47500),
-    sheet_zone(9, "Bid Recs (Top 15)", xs[1], 47000, cw, 47500),
-    sheet_zone(10, "Anomalies (Top 15)", xs[2], 47000, cw, 47500),
-    text_zone(11, 1000, 95000, 98000, 5000, footer, 7, False, "#666666"),
+overview = "\n".join([
+    text_zone(2, x0, 600, 98500, 7400, [("Paid Search Performance & Bid Recommendations", 17, True, INK),
+                                        ("\n", 6, False, INK), (SUB, 9, False, MUTED)]),
+    sheet_zone(3, "KPIs", x0, 8200, 98500, 10300),
+    sheet_zone(4, "Profit by Month", xs[0], 19200, cw, 36500),
+    sheet_zone(5, "ROAS by Month", xs[1], 19200, cw, 36500),
+    sheet_zone(6, "Match Type x Device", xs[2], 19200, cw, 36500),
+    sheet_zone(7, "Keyword Theme Profit", xs[0], 56300, cw, 38600),
+    sheet_zone(8, "Bid Recs (Top 15)", xs[1], 56300, cw, 38600),
+    sheet_zone(9, "Anomalies (Top 15)", xs[2], 56300, cw, 38600),
+    text_zone(10, x0, 95300, 98500, 4400, [(footer, 7, False, MUTED)]),
 ])
-detail_zones = "\n".join([
-    text_zone(2, 1000, 500, 98000, 4500, "Detail: all bid recommendations and anomaly flags", 16, True),
-    sheet_zone(3, "Bid Recs (All)", 1000, 5500, 48500, 89000),
-    sheet_zone(4, "Anomalies (All)", 50500, 5500, 48500, 89000),
-    text_zone(5, 1000, 95000, 98000, 5000, footer, 7, False, "#666666"),
+detail = "\n".join([
+    text_zone(2, x0, 600, 98500, 7000, [("Detail: every bid recommendation and anomaly flag", 17, True, INK),
+                                        ("\n", 6, False, INK),
+                                        ("Hover any bar for the numbers behind it.", 9, False, MUTED)]),
+    sheet_zone(3, "Bid Recs (All)", x0, 8000, 48900, 86800),
+    sheet_zone(4, "Anomalies (All)", x0 + 48900 + 700, 8000, 48900, 86800),
+    text_zone(5, x0, 95300, 98500, 4400, [(footer, 7, False, MUTED)]),
 ])
-dash = dashboard("Overview", overview_zones) + dashboard("Detail", detail_zones)
+DASH = dashboard("Overview", overview) + dashboard("Detail", detail)
+import os
+PREVIEW = os.environ.get("PREVIEW_RIGHT") == "1"
+if PREVIEW:  # shift the Overview left so the right-hand column is visible next to the Show Me panel
+    DASH += dashboard("PreviewRight", "\n".join([sheet_zone(2, "KPIs", 0, 0, 100000, 20000),
+                                                  sheet_zone(3, "Match Type x Device", 750, 19200, 32333, 36500),
+                                                  sheet_zone(4, "Anomalies (Top 15)", 750, 56300, 32333, 38600)]))
 
 windows = "".join(f"<window class='worksheet' name={quoteattr(n)}><cards><edge name='left'><strip size='160'>"
                   f"<card type='pages' /><card type='filters' /><card type='marks' /></strip></edge></cards></window>"
-                  for n in SHEETS)
-for dname, names, active in [("Overview", OVERVIEW, True), ("Detail", DETAIL, False)]:
-    windows += (f"<window class='dashboard' {'maximized=' + chr(39) + 'true' + chr(39) + ' ' if active else ''}name='{dname}'><viewpoints>"
+                  for n in WS)
+TABS = [("Overview", OVERVIEW, not PREVIEW), ("Detail", DETAIL, False)]
+if PREVIEW:
+    TABS.append(("PreviewRight", ["KPIs", "Match Type x Device", "Anomalies (Top 15)"], True))
+for dname, names, active in TABS:
+    m = " maximized='true'" if active else ""
+    windows += (f"<window class='dashboard'{m} name='{dname}'><viewpoints>"
                 + "".join(f"<viewpoint name={quoteattr(n)}><zoom type='entire-view' /></viewpoint>" for n in names)
                 + "</viewpoints><active id='-1' /></window>")
 
-twb = f"""<?xml version='1.0' encoding='utf-8' ?>
+TWB = f"""<?xml version='1.0' encoding='utf-8' ?>
 <workbook source-build='2026.3.2' source-platform='mac' version='18.1' xmlns:user='http://www.tableausoftware.com/xml/user'>
   <document-format-change-manifest>
     <SortTagCleanup />
@@ -366,9 +403,9 @@ twb = f"""<?xml version='1.0' encoding='utf-8' ?>
   <preferences />
   <datasources>{''.join(datasource_xml(k) for k in SOURCES)}
   </datasources>
-  <worksheets>{ws1}{ws2}{ws3}{ws4}{ws5}{ws5b}{ws6}{ws6b}
+  <worksheets>{''.join(WS.values())}
   </worksheets>
-  <dashboards>{dash}
+  <dashboards>{DASH}
   </dashboards>
   <windows source-height='30'>{windows}
   </windows>
@@ -379,14 +416,12 @@ twb = f"""<?xml version='1.0' encoding='utf-8' ?>
 def build_hyper(path, key):
     from tableauhyperapi import (HyperProcess, Telemetry, Connection, CreateMode, TableDefinition, SqlType,
                                  TableName, Inserter, NULLABLE)
-    s = SOURCES[key]
+    _, df = SOURCES[key]
     types = {"string": SqlType.text(), "real": SqlType.double()}
     table = TableDefinition(TableName("Extract", "Extract"),
-                            [TableDefinition.Column(n, types[dt], NULLABLE) for n, dt, _, _, _ in s["cols"]])
-    rows = []
-    for r in s["df"][[c[0] for c in s["cols"]]].itertuples(index=False):
-        rows.append([None if pd.isna(v) else (float(v) if dt == "real" else str(v))
-                     for (n, dt, _, _, _), v in zip(s["cols"], r)])
+                            [TableDefinition.Column(n, types[dt], NULLABLE) for n, dt, _, _, _ in COLS[key]])
+    rows = [[None if pd.isna(v) else (float(v) if dt == "real" else str(v)) for (n, dt, _, _, _), v in zip(COLS[key], r)]
+            for r in df[[c[0] for c in COLS[key]]].itertuples(index=False)]
     path.parent.mkdir(parents=True, exist_ok=True)
     with HyperProcess(Telemetry.DO_NOT_SEND_USAGE_DATA_TO_TABLEAU) as hp:
         with Connection(hp.endpoint, str(path), CreateMode.CREATE_AND_REPLACE) as con:
@@ -402,7 +437,7 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
         counts = {}
         with zipfile.ZipFile(TWBX, "w", zipfile.ZIP_DEFLATED) as z:
-            z.writestr("paid_search_dashboard.twb", twb)
+            z.writestr("paid_search_dashboard.twb", TWB)
             for k in SOURCES:
                 h = Path(tmp) / "Data" / f"{k}.hyper"
                 counts[k] = build_hyper(h, k)

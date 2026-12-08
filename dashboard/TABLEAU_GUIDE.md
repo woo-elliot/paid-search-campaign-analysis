@@ -1,6 +1,6 @@
 # Tableau Public dashboard: build guide
 
-**Shortcut:** `dashboard/paid_search_dashboard.twbx` is a generated packaged workbook (built by `dashboard/build_twb.py`, data extracts included) with 8 sheets and two dashboard tabs (Overview and Detail, both 1366 × 768, Tableau's Generic Desktop size) already laid out. Open it in Tableau Public, check it, then File → Save to Tableau Public As. The manual steps below describe how to build a richer version by hand.
+**Shortcut:** `dashboard/paid_search_dashboard.twbx` is a generated packaged workbook (built by `dashboard/build_twb.py`, data extracts included) with 9 sheets and two dashboard tabs (Overview: KPI tiles plus six charts; Detail: all 39 bid recommendations and all 32 anomaly flags; both 1366 × 768, Tableau's Generic Desktop size) already laid out. Open it in Tableau Public, check it, then File → Save to Tableau Public As. The manual steps below describe how to build a richer version by hand.
 
 This is a "weekly performance report"-style dashboard, built monthly because the data is monthly. Plan on about 2–3 hours.
 You have **Tableau Public (Apple silicon)** installed. Publishing needs a free Tableau Public account (sign in from the app).
@@ -55,7 +55,7 @@ monthly line beside each tile.
 8. *(Optional)* **Backtest** (`backtest_simulated.csv`): monthly SUM(revenue − cost) vs SUM(sim_revenue − sim_cost).
    **Title must say "SIMULATED: assumes click elasticity 0.5, ±20% cap".**
 
-## Dashboard layout (1200 × 900, "Paid Search Performance: Jul–Nov 2021")
+## Dashboard layout for a manual build (1200 × 900, "Paid Search Performance: Jul–Nov 2021")
 
 ```
 [ Title + month filter + Target ROAS control                                  ]
