@@ -4,7 +4,7 @@ This project analyses a real, anonymized Google Search campaign (5 months, $635K
 ROAS by keyword, match type and device, flags anomalies, and backtests a target-CPA bid-adjustment rule. The bid rule is
 also delivered as an Excel model with live formulas.
 
-**Dashboard:** *Tableau Public link coming soon* · **Written report:** [`report/optimization_summary.md`](report/optimization_summary.md)
+**Dashboard:** [Tableau Public](https://public.tableau.com/app/profile/elliot.woo6630/viz/PaidSearchDashboard_17967018683040/Overview) · **Written report:** [`report/optimization_summary.md`](report/optimization_summary.md)
 
 ## Key findings
 

@@ -80,5 +80,5 @@ should filter the anomaly and bid tables: Dashboard → Actions → Filter, matc
 
 1. In Tableau Public: **File → Save to Tableau Public As…**, then sign in or create your free account.
 2. Name it "Paid Search Performance & Bid Recommendations".
-3. Once it opens in the browser, copy the URL and send it to me. I'll add it to the README.
+3. Published version: https://public.tableau.com/app/profile/elliot.woo6630/viz/PaidSearchDashboard_17967018683040/Overview
 4. Optional: in the workbook settings on Tableau Public, turn on "Allow workbook to be downloaded" so reviewers can inspect it.
