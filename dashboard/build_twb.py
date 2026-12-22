@@ -405,13 +405,16 @@ if PREVIEW:  # shift the Overview left so the right-hand column is visible next 
 windows = "".join(f"<window class='worksheet' name={quoteattr(n)}><cards><edge name='left'><strip size='160'>"
                   f"<card type='pages' /><card type='filters' /><card type='marks' /></strip></edge></cards></window>"
                   for n in WS)
+# Row lists keep normal row height ("Fit width") and scroll inside their card instead of squeezing labels together.
+SCROLL = {"Keyword Theme Profit", "Bid Recs (Top 15)", "Anomalies (Top 15)", "Bid Recs (All)", "Anomalies (All)"}
 TABS = [("Overview", OVERVIEW, not PREVIEW), ("Detail", DETAIL, False)]
 if PREVIEW:
     TABS.append(("PreviewRight", ["KPIs", "Match Type x Device", "Anomalies (Top 15)"], True))
 for dname, names, active in TABS:
     m = " maximized='true'" if active else ""
     windows += (f"<window class='dashboard'{m} name='{dname}'><viewpoints>"
-                + "".join(f"<viewpoint name={quoteattr(n)}><zoom type='entire-view' /></viewpoint>" for n in names)
+                + "".join(f"<viewpoint name={quoteattr(n)}><zoom type='{'fit-width' if n in SCROLL else 'entire-view'}' /></viewpoint>"
+                          for n in names)
                 + "</viewpoints><active id='-1' /></window>")
 
 TWB = f"""<?xml version='1.0' encoding='utf-8' ?>
