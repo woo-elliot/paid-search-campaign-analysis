@@ -66,7 +66,8 @@ kpi = pd.DataFrame([
     (5, "CPA", f"${t.cost / t.conversions:.2f}"),
     (6, "Break-even CPA", f"${t.revenue / t.conversions:.2f}"),
     (7, "Conversions", f"{t.conversions / 1e3:,.1f}K"),
-    (8, "CTR / CVR", f"{t.clicks / t.impressions:.1%} / {t.conversions / t.clicks:.1%}"),
+    (8, "CTR", f"{t.clicks / t.impressions:.1%}"),   # was one "CTR / CVR" tile: too wide, cut off on the web
+    (9, "CVR", f"{t.conversions / t.clicks:.1%}"),
 ], columns=["kpi_order", "kpi", "kpi_value"])
 
 
