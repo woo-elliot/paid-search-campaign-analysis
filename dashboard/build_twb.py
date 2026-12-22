@@ -22,7 +22,12 @@ TWBX = Path(__import__("os").environ.get("TWBX_OUT", ROOT / "dashboard" / "paid_
 REPO_URL = "github.com/woo-elliot/paid-search-campaign-analysis"
 W, H = 1366, 768
 
-BLUE, RED, GREY, DARKGREY, INK, MUTED = "#257de0", "#ec4647", "#b5b5b5", "#7a7a7a", "#191919", "#6b6b6b"
+# Look (2026-12-22 restyle): cream page, white cards with a thin ink outline, Georgia titles, a coral mono kicker.
+# Fonts are ones Tableau Public renders on the web (Georgia, Courier New, Tableau's own).
+BLUE, RED, GREY, DARKGREY, INK, MUTED = "#2F6BFF", "#FF5A36", "#c9c4ba", "#8a857c", "#1B1B1F", "#6E6A63"
+CREAM, CORAL, CARD = "#FAF6EE", "#FF5A36", "#FFFFFF"
+SERIF, MONO = "Georgia", "Courier New"
+RAMP_BLUE = ["#E4EAFF", "#A9BBFF", "#5C82FF", "#1F3FCC"]
 FMT_USD = "c&quot;$&quot;#,##0;-&quot;$&quot;#,##0"
 FMT_USD2 = "c&quot;$&quot;#,##0.00"
 FMT_X = "n0.00"
@@ -116,7 +121,7 @@ PALETTES = {  # source: (column, {value: colour})
     "month": ("result", {"Profit": BLUE, "Loss": RED}),
     "theme": ("result", {"Profit": BLUE, "Loss": RED}),
     "bids_top": ("action", {"Decrease bid": RED, "Increase bid": BLUE, "Hold (low data)": GREY,
-                            "Hold (on target)": DARKGREY, "Cut (spend, no conversions)": "#8b1e1e"}),
+                            "Hold (on target)": DARKGREY, "Cut (spend, no conversions)": "#B3260B"}),
     "anom_top": ("direction", {"worse": RED, "better": BLUE}),
 }
 PALETTES["bids_all"] = PALETTES["bids_top"]
@@ -177,7 +182,7 @@ def datasource_xml(key):
 
 def title_xml(title, subtitle):
     sub = (f"<run>Æ&#10;</run><run fontcolor='{MUTED}' fontsize='9'>{escape(subtitle)}</run>") if subtitle else ""
-    return (f"<layout-options><title><formatted-text><run bold='true' fontcolor='{INK}' fontsize='11'>{escape(title)}</run>"
+    return (f"<layout-options><title><formatted-text><run fontcolor='{INK}' fontname='{SERIF}' fontsize='13'>{escape(title)}</run>"
             f"{sub}</formatted-text></title></layout-options>")
 
 
@@ -227,6 +232,7 @@ def worksheet(name, key, title, subtitle, mark, rows, cols, used, color=None, te
       <style-rule element='table'><format attr='show-null-value-warning' value='false' /></style-rule>
       <style-rule element='gridline'><format attr='line-visibility' scope='cols' value='off' /></style-rule>
       <style-rule element='header'><format attr='color' value='{MUTED}' /><format attr='font-size' value='9' /></style-rule>
+      <style-rule element='gridline'><format attr='stroke-color' scope='rows' value='#EFEAE0' /></style-rule>
       {ramp_xml}
       {extra_style}
     </style>
@@ -235,7 +241,7 @@ def worksheet(name, key, title, subtitle, mark, rows, cols, used, color=None, te
         <view><breakdown value='auto' /></view>
         <mark class='{mark}' />
         <encodings>{enc}</encodings>
-        <style><style-rule element='mark'>{lab}</style-rule></style>
+        <style><style-rule element='mark'>{lab}{"" if color else f"<format attr='mark-color' value='{INK if mark == 'Line' else BLUE}' />"}</style-rule></style>
       </pane>
     </panes>
     <rows>{rows}</rows>
@@ -251,8 +257,8 @@ WS["KPIs"] = worksheet(
     "KPIs", "kpi", "Jul-Nov 2021 at a glance", None, "Text",
     rows="", cols=F("kpi", "kpi"), used=["kpi", "kpi_value", "kpi_order"], text="kpi_value",
     sort_by="kpi_order", sort_field="kpi",
-    extra_style=(f"<style-rule element='cell'><format attr='font-size' value='18' /><format attr='font-weight' value='bold' />"
-                 f"<format attr='color' value='#1f3a5f' /><format attr='text-align' value='center' /></style-rule>"
+    extra_style=(f"<style-rule element='cell'><format attr='font-size' value='22' /><format attr='font-family' value='{SERIF}' />"
+                 f"<format attr='color' value='{INK}' /><format attr='text-align' value='center' /></style-rule>"
                  f"<style-rule element='header'><format attr='font-size' value='9' /><format attr='color' value='{MUTED}' />"
                  f"<format attr='text-align' value='center' /></style-rule>"
                  "<style-rule element='gridline'><format attr='line-visibility' scope='rows' value='off' /></style-rule>"))
@@ -274,7 +280,7 @@ WS["Match Type x Device"] = worksheet(
     "Match Type x Device", "mtd", "ROAS by match type and device", "Darker = better. Phrase on mobile is the weakest cell.",
     "Square", rows=F("mtd", "match_type"), cols=F("mtd", "device"),
     used=["match_type", "device", "roas", "cost", "cpa", "cvr", "profit"], color="roas", text="roas",
-    tooltips=["cost", "cpa", "cvr", "profit"], ramp=["#e3eefb", "#9cc3f2", "#4f97e8", "#1d5fae"], labels=True,
+    tooltips=["cost", "cpa", "cvr", "profit"], ramp=RAMP_BLUE, labels=True,
     extra_style=("<style-rule element='cell'><format attr='font-size' value='13' /><format attr='font-weight' value='bold' />"
                  "<format attr='text-align' value='center' /></style-rule>"))
 
@@ -323,14 +329,25 @@ footer = ("Data: Kaggle 'Shopping Mall Paid Search Campaign Dataset' (CC0), desc
 
 
 def text_zone(zid, x, y, w, h, runs):
-    body = "".join("<run>Æ&#10;</run>" if txt == "\n" else
-                   f"<run fontalignment='0' fontcolor='{c}' fontsize='{s}'{' bold=' + chr(39) + 'true' + chr(39) if b else ''}>"
-                   f"{escape(txt)}</run>" for txt, s, b, c in runs)
+    """runs: (text, size, bold, colour[, font]); "\n" is a line break."""
+    def run(txt, s, b, c, font=None):
+        if txt == "\n":
+            return "<run>Æ&#10;</run>"
+        f = f" fontname='{font}'" if font else ""
+        return (f"<run fontalignment='0' fontcolor='{c}'{f} fontsize='{s}'{' bold=' + chr(39) + 'true' + chr(39) if b else ''}>"
+                f"{escape(txt)}</run>")
+    body = "".join(run(*r) for r in runs)
     return f"<zone h='{h}' id='{zid}' type-v2='text' w='{w}' x='{x}' y='{y}'><formatted-text>{body}</formatted-text></zone>"
 
 
-def sheet_zone(zid, name, x, y, w, h):
-    return f"<zone h='{h}' id='{zid}' name={quoteattr(name)} w='{w}' x='{x}' y='{y}' />"
+CARD_STYLE = (f"<zone-style><format attr='border-color' value='{INK}' /><format attr='border-style' value='solid' />"
+              f"<format attr='border-width' value='1' /><format attr='margin' value='5' /><format attr='padding' value='8' />"
+              f"<format attr='background-color' value='{CARD}' /></zone-style>")
+
+
+def sheet_zone(zid, name, x, y, w, h, show_title=True):
+    st = "" if show_title else " show-title='false'"
+    return f"<zone h='{h}' id='{zid}' name={quoteattr(name)}{st} w='{w}' x='{x}' y='{y}'>{CARD_STYLE}</zone>"
 
 
 DS_LIST = "".join(f"<datasource caption={quoteattr(c)} name='{ds(k)}' />" for k, (c, _) in SOURCES.items())
@@ -339,7 +356,7 @@ DS_LIST = "".join(f"<datasource caption={quoteattr(c)} name='{ds(k)}' />" for k,
 def dashboard(name, zones):
     return f"""
 <dashboard name={quoteattr(name)}>
-  <style />
+  <style><style-rule element='table'><format attr='background-color' value='{CREAM}' /></style-rule></style>
   <size maxheight='{H}' maxwidth='{W}' minheight='{H}' minwidth='{W}' sizing-mode='fixed' />
   <datasources>{DS_LIST}</datasources>
   <zones>
@@ -356,23 +373,25 @@ SUB = ("Anonymized US shopping-mall coupon campaign, Google Search, Jul-Nov 2021
 cw, gap, x0 = 32333, 500, 750
 xs = [x0, x0 + cw + gap, x0 + 2 * (cw + gap)]
 overview = "\n".join([
-    text_zone(2, x0, 600, 98500, 7400, [("Paid Search Performance & Bid Recommendations", 17, True, INK),
-                                        ("\n", 6, False, INK), (SUB, 9, False, MUTED)]),
-    sheet_zone(3, "KPIs", x0, 8200, 98500, 10300),
-    sheet_zone(4, "Profit by Month", xs[0], 19200, cw, 36500),
-    sheet_zone(5, "ROAS by Month", xs[1], 19200, cw, 36500),
-    sheet_zone(6, "Match Type x Device", xs[2], 19200, cw, 36500),
-    sheet_zone(7, "Keyword Theme Profit", xs[0], 56300, cw, 38600),
-    sheet_zone(8, "Bid Recs (Top 15)", xs[1], 56300, cw, 38600),
-    sheet_zone(9, "Anomalies (Top 15)", xs[2], 56300, cw, 38600),
+    text_zone(2, x0, 500, 98500, 10300, [("PAID SEARCH  ·  GOOGLE ADS  ·  JUL–NOV 2021", 8, True, CORAL, MONO), ("\n", 4, False, INK),
+                                        ("Paid search: what lost money, and what to bid next", 22, False, INK, SERIF),
+                                        ("\n", 4, False, INK), (SUB, 9, False, MUTED)]),
+    sheet_zone(3, "KPIs", x0, 10800, 98500, 10500, show_title=False),
+    sheet_zone(4, "Profit by Month", xs[0], 21300, cw, 35000),
+    sheet_zone(5, "ROAS by Month", xs[1], 21300, cw, 35000),
+    sheet_zone(6, "Match Type x Device", xs[2], 21300, cw, 35000),
+    sheet_zone(7, "Keyword Theme Profit", xs[0], 56300, cw, 38700),
+    sheet_zone(8, "Bid Recs (Top 15)", xs[1], 56300, cw, 38700),
+    sheet_zone(9, "Anomalies (Top 15)", xs[2], 56300, cw, 38700),
     text_zone(10, x0, 95300, 98500, 4400, [(footer, 7, False, MUTED)]),
 ])
 detail = "\n".join([
-    text_zone(2, x0, 600, 98500, 7000, [("Detail: every bid recommendation and anomaly flag", 17, True, INK),
-                                        ("\n", 6, False, INK),
+    text_zone(2, x0, 500, 98500, 10000, [("THE FINE PRINT", 8, True, CORAL, MONO), ("\n", 4, False, INK),
+                                        ("Every bid recommendation and anomaly flag", 22, False, INK, SERIF),
+                                        ("\n", 4, False, INK),
                                         ("Hover any bar for the numbers behind it.", 9, False, MUTED)]),
-    sheet_zone(3, "Bid Recs (All)", x0, 8000, 48900, 86800),
-    sheet_zone(4, "Anomalies (All)", x0 + 48900 + 700, 8000, 48900, 86800),
+    sheet_zone(3, "Bid Recs (All)", x0, 10600, 48900, 84400),
+    sheet_zone(4, "Anomalies (All)", x0 + 48900 + 700, 10600, 48900, 84400),
     text_zone(5, x0, 95300, 98500, 4400, [(footer, 7, False, MUTED)]),
 ])
 DASH = dashboard("Overview", overview) + dashboard("Detail", detail)
