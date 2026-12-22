@@ -1,6 +1,13 @@
 # Tableau Public dashboard: build guide
 
-**Shortcut:** `dashboard/paid_search_dashboard.twbx` is a generated packaged workbook (built by `dashboard/build_twb.py`, data extracts included) with 9 sheets and two dashboard tabs (Overview: KPI tiles plus six charts; Detail: all 39 bid recommendations and all 32 anomaly flags; both 1366 × 768, Tableau's Generic Desktop size) already laid out. Open it in Tableau Public, check it, then File → Save to Tableau Public As. The manual steps below describe how to build a richer version by hand.
+**Shortcut:** `dashboard/paid_search_dashboard.twbx` is a generated packaged workbook (built by `dashboard/build_twb.py`, data extracts included) with five dashboard tabs, all 1366 × 768 (Tableau's Generic Desktop size), already laid out:
+- **Overview:** KPI tiles and six charts. A Metric picker switches the monthly chart (Profit, ROAS, CPA, CTR, CVR). Clicking a keyword theme or a match type × device cell filters the bid list. Clicking any ad group bar opens it on the Ad group tab.
+- **Findings:** the four takeaways, each pointing to the chart that shows it.
+- **Bid simulator:** sliders for the bid cap, minimum conversions, target ROAS and click elasticity. Calculated fields rerun the target-CPA rule from `src/bidsim.py` live, and November is re-costed at the new bids. At the default settings it matches the published rule exactly (26 down, 4 up, 9 held; ROAS 0.90 to 0.98 simulated).
+- **Ad group:** a drill-down filtered by the click actions: profit and ROAS by month, a month-by-month table with CPA vs break-even and that month's anomaly flags, and the ad group's December bid.
+- **Anomalies:** all 32 statistical flags.
+
+ Open it in Tableau Public, check it, then File → Save to Tableau Public As. The manual steps below describe how to build a richer version by hand.
 
 This is a "weekly performance report"-style dashboard, built monthly because the data is monthly. Plan on about 2–3 hours.
 You have **Tableau Public (Apple silicon)** installed. Publishing needs a free Tableau Public account (sign in from the app).
