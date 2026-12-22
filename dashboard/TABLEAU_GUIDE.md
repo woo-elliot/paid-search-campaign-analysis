@@ -1,6 +1,6 @@
 # Tableau Public dashboard: build guide
 
-**Shortcut:** `dashboard/paid_search_dashboard.twbx` is a generated packaged workbook (built by `dashboard/build_twb.py`, data extracts included) with five dashboard tabs, all 1366 × 768 (Tableau's Generic Desktop size), already laid out:
+**Shortcut:** `dashboard/paid_search_dashboard.twbx` is a generated packaged workbook (built by `dashboard/build_twb.py`, data extracts included) with five dashboard tabs, all 1366 × 768 (Tableau's Generic Desktop size), already laid out on one pixel grid, with navigation buttons on every page (worksheet tabs are hidden):
 - **Overview:** KPI tiles and six charts. A Metric picker switches the monthly chart (Profit, ROAS, CPA, CTR, CVR). Clicking a keyword theme or a match type × device cell filters the bid list. Clicking any ad group bar opens it on the Ad group tab.
 - **Findings:** the four takeaways, each pointing to the chart that shows it.
 - **Bid simulator:** sliders for the bid cap, minimum conversions, target ROAS and click elasticity. Calculated fields rerun the target-CPA rule from `src/bidsim.py` live, and November is re-costed at the new bids. At the default settings it matches the published rule exactly (26 down, 4 up, 9 held; ROAS 0.90 to 0.98 simulated).

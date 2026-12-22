@@ -153,7 +153,7 @@ EXTRA_PALETTES = {"bids_all": [("wi_action", PALETTES["bids_all"][1])]}
 PARAMS = [  # name, caption, datatype, format, default, (min, max, step)
     ("p_cap", "Bid cap ±", "real", "p0%", 0.2, (0.05, 0.5, 0.05)),
     ("p_minconv", "Min conv.", "integer", "n0", 30, (0, 200, 10)),
-    ("p_troas", "Target ROAS", "real", "n0.00", 1.0, (0.8, 1.5, 0.05)),
+    ("p_troas", "ROAS goal", "real", "n0.00", 1.0, (0.8, 1.5, 0.05)),
     ("p_elast", "Elasticity", "real", "n0.00", 0.5, (0.25, 1.0, 0.25)),
 ]
 METRICS = ["Profit", "ROAS", "CPA", "CTR", "CVR"]
@@ -231,7 +231,7 @@ CALCS = {  # source: [(name, caption, datatype, role, type, formula, format)]
          'IF COUNTD([ad_group]) = 1 THEN ATTR([ad_group_short]) ELSE "All ad groups" END', None),
         ("ag_desc", "Ad group details", "string", "measure", "nominal",
          'IF COUNTD([ad_group]) = 1 THEN ATTR([match_type]) + "  ·  " + ATTR([device]) + "  ·  " + ATTR([keyword_theme]) + " keywords" '
-         'ELSE "Totals for all 40 ad groups. Click any ad group bar on Overview, Bid simulator or Anomalies to open it here." END', None),
+         'ELSE "Totals for all 40 ad groups" END', None),
         ("ag_profit", "Profit", "real", "measure", "quantitative", "SUM([revenue]) - SUM([cost])", FMT_USD),
         ("ag_roas", "ROAS", "real", "measure", "quantitative", "SUM([revenue]) / SUM([cost])", "n0.00"),
         ("ag_cpa", "CPA", "real", "measure", "quantitative", "SUM([cost]) / SUM([conversions])", FMT_USD2),
@@ -542,7 +542,7 @@ WS["AG ROAS"] = worksheet(
     used=["month_label", "month_order", "ag_roas", "ag_profit"] + AG_TIPS, tooltips=["ag_profit"] + AG_TIPS,
     sort_by="month_order", sort_field="month_label", labels=True, hide_axis=[("ag_roas", "rows")])
 WS["AG Months"] = worksheet(
-    "AG Months", "adgroup", "Month by month", "CPA above break-even CPA means each sale lost money.", "Text",
+    "AG Months", "adgroup", "Month by month  ·  CPA above break-even means each sale lost money", None, "Text",
     rows=F("adgroup", "month_label"), cols="",
     used=["month_label", "month_order", "cost", "revenue", "conversions", "ag_cpa", "ag_be", "ag_cvr", "ag_flags"],
     text=["cost", "revenue", "conversions", "ag_cpa", "ag_be", "ag_cvr", "ag_flags"],
@@ -560,12 +560,40 @@ ADG = ["AG Header", "AG Profit", "AG ROAS", "AG Months"]
 ANOM = ["Anomalies (All)"]
 
 # ------------------------------------------------------------------ dashboards
-footer = ("Data: Kaggle 'Shopping Mall Paid Search Campaign Dataset' (CC0), described by its uploader as a real, anonymized "
-          "2021 Google Search campaign; monthly data, so this is a month-over-month report. Bid multipliers come from a "
-          "target-CPA rule and are recommendations, not observed results. Method and code: " + REPO_URL)
+# One pixel grid for every page (1366 x 768). Cards carry a 5 px margin, so tiles placed edge to edge leave
+# 10 px gutters, and every text box has padding so no text touches a border or the page edge.
+footer = ["Data: Kaggle 'Shopping Mall Paid Search Campaign Dataset' (CC0), an anonymized 2021 Google Search campaign, monthly.",
+          "Bid changes and simulated figures are model output, not observed results. Method and code: " + REPO_URL]
+
+PAD = 8                    # page edge to the outer box of every zone (cards add their 5 px margin inside it)
+HEAD = (4, 94)             # header band, y from-to in px
+NAV = (96, 130)            # navigation buttons
+BODY = (130, 722)          # charts
+FOOT = (722, 766)          # footer
+LEFT, RIGHT = PAD, W - PAD  # usable width 1350 px
 
 
-def text_zone(zid, x, y, w, h, runs, card=False):
+def X(px):
+    return round(px / W * 100000)
+
+
+def Y(px):
+    return round(px / H * 100000)
+
+
+def box(x0, y0, x1, y1):
+    """px rectangle -> zone attributes"""
+    return f"h='{Y(y1) - Y(y0)}' w='{X(x1) - X(x0)}' x='{X(x0)}' y='{Y(y0)}'"
+
+
+CARD_STYLE = (f"<zone-style><format attr='border-color' value='{INK}' /><format attr='border-style' value='solid' />"
+              f"<format attr='border-width' value='1' /><format attr='margin' value='5' /><format attr='padding' value='8' />"
+              f"<format attr='background-color' value='{CARD}' /></zone-style>")
+TEXT_STYLE = "<zone-style><format attr='margin' value='0' /><format attr='padding' value='5' /></zone-style>"
+FINDING_STYLE = CARD_STYLE.replace("value='8' />", "value='18' />")
+
+
+def text_zone(zid, rect, runs, style=TEXT_STYLE):
     """runs: (text, size, bold, colour[, font]); "\\n" is a line break."""
     def run(txt, s, b, c, font=None):
         if txt == "\\n":
@@ -574,23 +602,39 @@ def text_zone(zid, x, y, w, h, runs, card=False):
         return (f"<run fontalignment='0' fontcolor='{c}'{f} fontsize='{s}'{' bold=' + chr(39) + 'true' + chr(39) if b else ''}>"
                 f"{escape(txt)}</run>")
     body = "".join(run(*r) for r in runs)
-    return (f"<zone h='{h}' id='{zid}' type-v2='text' w='{w}' x='{x}' y='{y}'><formatted-text>{body}</formatted-text>"
-            f"{CARD_STYLE.replace(chr(39) + '8' + chr(39), chr(39) + '14' + chr(39)) if card else ''}</zone>")
+    return f"<zone {box(*rect)} id='{zid}' type-v2='text'><formatted-text>{body}</formatted-text>{style}</zone>"
 
 
-CARD_STYLE = (f"<zone-style><format attr='border-color' value='{INK}' /><format attr='border-style' value='solid' />"
-              f"<format attr='border-width' value='1' /><format attr='margin' value='5' /><format attr='padding' value='8' />"
-              f"<format attr='background-color' value='{CARD}' /></zone-style>")
-
-
-def sheet_zone(zid, name, x, y, w, h, show_title=True):
+def sheet_zone(zid, name, rect, show_title=True):
     st = "" if show_title else " show-title='false'"
-    return f"<zone h='{h}' id='{zid}' name={quoteattr(name)}{st} w='{w}' x='{x}' y='{y}'>{CARD_STYLE}</zone>"
+    return f"<zone {box(*rect)} id='{zid}' name={quoteattr(name)}{st}>{CARD_STYLE}</zone>"
 
 
-def param_zone(zid, param, x, y, w, h, mode="slider"):
-    return (f"<zone h='{h}' id='{zid}' mode='{mode}' param='[Parameters].[{param}]' type-v2='paramctrl' w='{w}' x='{x}' y='{y}'>"
-            f"{CARD_STYLE}</zone>")
+def param_zone(zid, param, rect, mode="slider"):
+    return f"<zone {box(*rect)} id='{zid}' mode='{mode}' param='[Parameters].[{param}]' type-v2='paramctrl'>{CARD_STYLE}</zone>"
+
+
+def window_id(name):
+    return "{" + str(__import__("uuid").uuid5(__import__("uuid").NAMESPACE_URL, "ps-window:" + name)).upper() + "}"
+
+
+PAGE_NAMES = ["Overview", "Findings", "Bid simulator", "Ad group", "Anomalies"]
+
+
+def nav(first_id, current):
+    """One Tableau navigation button per page; the current page is marked and shaded."""
+    bw = (RIGHT - LEFT) / len(PAGE_NAMES)
+    out = []
+    for i, target in enumerate(PAGE_NAMES):
+        on = target == current
+        style = (f"<zone-style><format attr='border-color' value='{INK}' /><format attr='border-style' value='solid' />"
+                 f"<format attr='border-width' value='1' /><format attr='margin' value='5' />"
+                 f"<format attr='background-color' value='{'#EFE6D6' if on else CARD}' /></zone-style>")
+        out.append(f"<zone {box(LEFT + i * bw, NAV[0], LEFT + (i + 1) * bw, NAV[1])} id='{first_id + i}' type-v2='dashboard-object'>"
+                   f"<button action='tabdoc:goto-sheet window-id=&quot;{window_id(target)}&quot;' button-type='text'>"
+                   f"<button-visual-state><caption>{'● ' if on else ''}{escape(target)}</caption></button-visual-state></button>"
+                   f"{style}</zone>")
+    return "\n".join(out)
 
 
 DS_LIST = "".join(f"<datasource caption={quoteattr(c)} name='{ds(k)}' />" for k, (c, _) in SOURCES.items())
@@ -605,36 +649,35 @@ def dashboard(name, zones):
   <zones>
     <zone h='100000' id='1' type-v2='layout-basic' w='100000' x='0' y='0'>
 {zones}
+{nav(90, name)}
+{text_zone(99, (LEFT, FOOT[0], RIGHT, FOOT[1]), [(footer[0], 8, False, MUTED), ("\\n", 8, False, MUTED), (footer[1], 8, False, MUTED)])}
     </zone>
   </zones>
 </dashboard>"""
 
 
-def header(zid, kicker, title, sub, h=10300):
-    return text_zone(zid, x0, 500, 98500, h, [(kicker, 8, True, CORAL, MONO), ("\\n", 4, False, INK),
-                                              (title, 22, False, INK, SERIF), ("\\n", 4, False, INK), (sub, 9, False, MUTED)])
-
-
-def foot(zid):
-    return text_zone(zid, x0, 95300, 98500, 4400, [(footer, 8, False, MUTED)])
+def header(zid, kicker, title, sub):
+    return text_zone(zid, (LEFT, HEAD[0], RIGHT, HEAD[1]),
+                     [(kicker, 8, True, CORAL, MONO), ("\\n", 4, False, INK), (title, 22, False, INK, SERIF),
+                      ("\\n", 4, False, INK), (sub, 9, False, MUTED)])
 
 
 SUB = ("Anonymized US shopping-mall coupon campaign, Google Search, Jul-Nov 2021. Lost money in 4 of 5 months. "
        "Click a theme or a grid cell to filter the bids, click any ad group bar to open it.")
 
-cw, gap, x0 = 32333, 500, 750
-xs = [x0, x0 + cw + gap, x0 + 2 * (cw + gap)]
+T, B = BODY
+cols3 = [LEFT + i * (RIGHT - LEFT) / 3 for i in range(4)]
+k1, r1 = T + 86, T + 86 + 246          # KPI band, first chart row
 overview = "\n".join([
     header(2, "PAID SEARCH  ·  GOOGLE ADS  ·  JUL–NOV 2021", "Paid search: what lost money, and what to bid next", SUB),
-    sheet_zone(3, "KPIs", x0, 10800, 98500, 10500, show_title=False),
-    sheet_zone(4, "Profit by Month", xs[0], 21300, cw, 35000),
-    param_zone(11, "p_metric", xs[1], 21300, cw, 6200, mode="compact"),
-    sheet_zone(5, "Metric by Month", xs[1], 27500, cw, 28800),
-    sheet_zone(6, "Match Type x Device", xs[2], 21300, cw, 35000),
-    sheet_zone(7, "Keyword Theme Profit", xs[0], 56300, cw, 38700),
-    sheet_zone(8, "Bid Recs (Overview)", xs[1], 56300, cw, 38700),
-    sheet_zone(9, "Anomalies (Top 15)", xs[2], 56300, cw, 38700),
-    foot(10),
+    sheet_zone(3, "KPIs", (LEFT, T, RIGHT, k1), show_title=False),
+    sheet_zone(4, "Profit by Month", (cols3[0], k1, cols3[1], r1)),
+    param_zone(11, "p_metric", (cols3[1], k1, cols3[2], k1 + 46), mode="compact"),
+    sheet_zone(5, "Metric by Month", (cols3[1], k1 + 46, cols3[2], r1)),
+    sheet_zone(6, "Match Type x Device", (cols3[2], k1, cols3[3], r1)),
+    sheet_zone(7, "Keyword Theme Profit", (cols3[0], r1, cols3[1], B)),
+    sheet_zone(8, "Bid Recs (Overview)", (cols3[1], r1, cols3[2], B)),
+    sheet_zone(9, "Anomalies (Top 15)", (cols3[2], r1, cols3[3], B)),
 ])
 
 # Findings: the four things to take away, each tied to the chart that shows it
@@ -656,45 +699,42 @@ FINDINGS = [
      "(simulated). It did not beat a flat cut of the same spend, so the gain is in bidding the account down.",
      "Try it: Bid simulator tab"),
 ]
-fw, fh = 48900, 41000
-fpos = [(x0, 11300), (x0 + fw + 700, 11300), (x0, 11300 + fh + 1000), (x0 + fw + 700, 11300 + fh + 1000)]
+mx, my = (LEFT + RIGHT) / 2, (T + B) / 2
+fpos = [(LEFT, T, mx, my), (mx, T, RIGHT, my), (LEFT, my, mx, B), (mx, my, RIGHT, B)]
 findings = "\n".join(
     [header(2, "FINDINGS", "Four things this account says",
             "The numbers behind each are on the other tabs. Simulated figures are model output, not observed results.")]
-    + [text_zone(3 + i, x, y, fw, fh, [(big, 40, False, CORAL, SERIF), ("\\n", 6, False, INK), (head, 17, True, INK, SERIF),
-                                       ("\\n", 6, False, INK), (body, 12, False, INK), ("\\n", 8, False, INK),
-                                       (see, 9, True, MUTED, MONO)], card=True)
-       for i, ((big, head, body, see), (x, y)) in enumerate(zip(FINDINGS, fpos))]
-    + [foot(9)])
+    + [text_zone(3 + i, rect, [(big, 40, False, CORAL, SERIF), ("\\n", 6, False, INK), (head, 17, True, INK, SERIF),
+                               ("\\n", 6, False, INK), (body, 12, False, INK), ("\\n", 8, False, INK),
+                               (see, 9, True, MUTED, MONO)], style=FINDING_STYLE)
+       for i, ((big, head, body, see), rect) in enumerate(zip(FINDINGS, fpos))])
 
-lw = 30000
-sim = "\n".join([
-    header(2, "BID SIMULATOR  ·  WHAT IF", "Change the rule, watch the bids move",
-           "Target CPA = revenue per conversion / target ROAS. The bid moves toward it, capped, and holds when data is thin. "
-           "The Overview bid chart follows these sliders too."),
-    param_zone(3, "p_cap", x0, 11300, lw, 8200),
-    param_zone(4, "p_minconv", x0, 19500, lw, 8200),
-    param_zone(5, "p_troas", x0, 27700, lw, 8200),
-    param_zone(6, "p_elast", x0, 35900, lw, 8200),
-    sheet_zone(7, "Sim Summary", x0, 44100, lw, 51000),
-    sheet_zone(8, "Bid Sim (All)", x0 + lw + 700, 11300, 98500 - lw - 700, 83800),
-    foot(9),
-])
+lw, ph = 420, 54
+sim = "\n".join(
+    [header(2, "BID SIMULATOR  ·  WHAT IF", "Change the rule, watch the bids move",
+            "Target CPA = revenue per conversion / target ROAS. The bid moves toward it, capped, and holds when data is thin. "
+            "The Overview bid chart follows these sliders too.")]
+    + [param_zone(3 + i, p, (LEFT, T + i * ph, LEFT + lw, T + (i + 1) * ph))
+       for i, p in enumerate(["p_cap", "p_minconv", "p_troas", "p_elast"])]
+    + [sheet_zone(7, "Sim Summary", (LEFT, T + 4 * ph, LEFT + lw, B)),
+       sheet_zone(8, "Bid Sim (All)", (LEFT + lw, T, RIGHT, B))])
+
+a1, a2 = T + 100, T + 100 + 236
 adg = "\n".join([
-    text_zone(2, x0, 500, 98500, 4200, [("AD GROUP DRILL-DOWN  ·  CLICK A BAR ON OVERVIEW, BID SIMULATOR OR ANOMALIES", 8, True, CORAL, MONO)]),
-    sheet_zone(3, "AG Header", x0, 4700, 98500, 14000, show_title=False),
-    sheet_zone(4, "AG Profit", x0, 18700, 48900, 32000),
-    sheet_zone(5, "AG ROAS", x0 + 48900 + 700, 18700, 48900, 32000),
-    sheet_zone(6, "AG Months", x0, 50700, 98500, 44400),
-    foot(7),
+    header(2, "AD GROUP DRILL-DOWN", "One ad group, month by month",
+           "Click a bar on Overview, Bid simulator or Anomalies to pick one. With nothing picked it shows the whole account."),
+    sheet_zone(3, "AG Header", (LEFT, T, RIGHT, a1), show_title=False),
+    sheet_zone(4, "AG Profit", (LEFT, a1, mx, a2)),
+    sheet_zone(5, "AG ROAS", (mx, a1, RIGHT, a2)),
+    sheet_zone(6, "AG Months", (LEFT, a2, RIGHT, B)),
 ])
 anom = "\n".join([
-    header(2, "THE FINE PRINT", "Every anomaly flag", "Hover any bar for the numbers behind it, click to open the ad group.", 10000),
-    sheet_zone(3, "Anomalies (All)", x0, 10600, 98500, 84400),
-    foot(4),
+    header(2, "THE FINE PRINT", "Every anomaly flag", "Hover any bar for the numbers behind it, click one to open its ad group."),
+    sheet_zone(3, "Anomalies (All)", (LEFT, T, RIGHT, B)),
 ])
 TABS = [("Overview", overview, OVERVIEW), ("Findings", findings, []), ("Bid simulator", sim, SIM),
         ("Ad group", adg, ADG), ("Anomalies", anom, ANOM)]
+assert [n for n, _, _ in TABS] == PAGE_NAMES
 DASH = "".join(dashboard(n, z) for n, z, _ in TABS)
 
 
@@ -735,23 +775,28 @@ ACTIONS_XML = (f"<actions>{''.join(ACTIONS)}<datasources>"
                          for k in ["adgroup", "bids_all", "anom_top", "anom_all", "theme", "mtd"])
                + f"</datasources>{ACTION_DEPS}</actions>")
 
-windows = "".join(f"<window class='worksheet' name={quoteattr(n)}><cards><edge name='left'><strip size='160'>"
-                  f"<card type='pages' /><card type='filters' /><card type='marks' /></strip></edge></cards></window>"
-                  for n in WS)
+# Dashboards first (Overview open), then every worksheet hidden, so the web view shows only the five pages.
 # Row lists keep normal row height ("Fit width") and scroll inside their card instead of squeezing labels together.
-SCROLL = {"Keyword Theme Profit", "Bid Recs (Overview)", "Anomalies (Top 15)", "Bid Sim (All)", "Anomalies (All)"}
+SCROLL = {"Keyword Theme Profit", "Bid Recs (Overview)", "Anomalies (Top 15)", "Bid Sim (All)", "Anomalies (All)", "AG Months"}
+windows = ""
 for i, (dname, _, names) in enumerate(TABS):
     m = " maximized='true'" if i == 0 else ""
     windows += (f"<window class='dashboard'{m} name={quoteattr(dname)}><viewpoints>"
                 + "".join(f"<viewpoint name={quoteattr(n)}><zoom type='{'fit-width' if n in SCROLL else 'entire-view'}' /></viewpoint>"
                           for n in names)
-                + "</viewpoints><active id='-1' /></window>")
+                + f"</viewpoints><active id='-1' /><simple-id uuid='{window_id(dname)}' /></window>")
+windows += "".join(f"<window class='worksheet' hidden='true' name={quoteattr(n)}><cards><edge name='left'><strip size='160'>"
+                   f"<card type='pages' /><card type='filters' /><card type='marks' /></strip></edge></cards>"
+                   f"<simple-id uuid='{window_id(n)}' /></window>" for n in WS)
 
 
 TWB = f"""<?xml version='1.0' encoding='utf-8' ?>
 <workbook source-build='2026.3.2' source-platform='mac' version='18.1' xmlns:user='http://www.tableausoftware.com/xml/user'>
   <document-format-change-manifest>
+    <BasicButtonObject />
+    <BasicButtonObjectTextSupport />
     <SortTagCleanup />
+    <WindowsPersistSimpleIdentifiers />
   </document-format-change-manifest>
   <preferences />
   <datasources>{PARAMS_DS}{''.join(datasource_xml(k) for k in SOURCES)}
