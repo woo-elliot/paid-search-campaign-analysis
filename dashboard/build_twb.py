@@ -188,7 +188,7 @@ def title_xml(title, subtitle):
 
 
 def worksheet(name, key, title, subtitle, mark, rows, cols, used, color=None, text=None, tooltips=(), sort_by=None,
-              sort_dir="ASC", sort_field=None, labels=False, hide_axis=(), extra_style="", ramp=None):
+              sort_dir="ASC", sort_field=None, labels=False, hide_axis=(), extra_style="", ramp=None, row_header=None):
     used = list(dict.fromkeys(used))
     on_shelf = {color, text}
     tooltips = [c for c in tooltips if c not in on_shelf]  # a field on two encodings invalidates the sheet
@@ -212,6 +212,8 @@ def worksheet(name, key, title, subtitle, mark, rows, cols, used, color=None, te
     axis = "".join(f"<format attr='title' class='0' field='{F(key, c)}' scope='{scope}' value='' />" for c, scope in hide_axis)
     lab = ("<format attr='mark-labels-show' value='true' /><format attr='mark-labels-cull' value='false' />"
            if labels else "")
+    # Bar labels were cut off with ".."; a fixed row-header width (column, px) shows them whole.
+    hdr_w = f"<format attr='width' field='{F(key, row_header[0])}' value='{row_header[1]}' />" if row_header else ""
     return f"""
 <worksheet name={quoteattr(name)}>
   {title_xml(title, subtitle)}
@@ -232,7 +234,7 @@ def worksheet(name, key, title, subtitle, mark, rows, cols, used, color=None, te
       </style-rule>
       <style-rule element='table'><format attr='show-null-value-warning' value='false' /></style-rule>
       <style-rule element='gridline'><format attr='line-visibility' scope='cols' value='off' /></style-rule>
-      <style-rule element='header'><format attr='color' value='{MUTED}' /><format attr='font-size' value='9' /></style-rule>
+      <style-rule element='header'><format attr='color' value='{MUTED}' /><format attr='font-size' value='9' />{hdr_w}</style-rule>
       <style-rule element='gridline'><format attr='stroke-color' scope='rows' value='#EFEAE0' /></style-rule>
       {ramp_xml}
       {extra_style}
@@ -286,38 +288,40 @@ WS["Match Type x Device"] = worksheet(
                  "<format attr='text-align' value='center' /></style-rule>"))
 
 WS["Keyword Theme Profit"] = worksheet(
-    "Keyword Theme Profit", "theme", "Profit by keyword theme", "Coupon/promo themes carry the spend; 'Sale' converts worst (ROAS 0.40).",
+    "Keyword Theme Profit", "theme", "Profit by keyword theme", "Coupon themes carry the spend; 'Sale' is worst (ROAS 0.40).",
     "Bar", rows=F("theme", "keyword_theme"), cols=F("theme", "profit"),
     used=["keyword_theme", "profit", "result", "roas", "cost", "cpa", "breakeven_cpa", "cvr"], color="result",
     tooltips=["roas", "cost", "cpa", "breakeven_cpa", "cvr"], sort_by="profit", sort_field="keyword_theme",
     labels=True, hide_axis=[("profit", "cols")])
 
 
-def bids_ws(name, key, title, subtitle):
+def bids_ws(name, key, title, subtitle, label_px):
     return worksheet(
         name, key, title, subtitle, "Bar", rows=F(key, "ad_group_short"), cols=F(key, "bid_change"),
         used=["ad_group_short", "bid_change", "action", "multiplier", "actual_cpa", "target_cpa", "conversions", "cost"],
         color="action", tooltips=["multiplier", "actual_cpa", "target_cpa", "conversions", "cost"], sort_by="bid_change",
-        sort_field="ad_group_short", labels=True, hide_axis=[("bid_change", "cols")])
+        sort_field="ad_group_short", labels=True, hide_axis=[("bid_change", "cols")],
+        row_header=("ad_group_short", label_px))
 
 
-def anom_ws(name, key, title, subtitle):
+def anom_ws(name, key, title, subtitle, label_px):
     return worksheet(
         name, key, title, subtitle, "Bar", rows=F(key, "flag"), cols=F(key, "strength"),
         used=["flag", "strength", "direction", "pct_change", "prev_value", "value", "account_median_change", "robust_z"],
         color="direction", text="pct_change",
         tooltips=["prev_value", "value", "account_median_change", "robust_z"], sort_by="strength", sort_field="flag",
-        sort_dir="DESC", labels=True, hide_axis=[("strength", "cols")])
+        sort_dir="DESC", labels=True, hide_axis=[("strength", "cols")],
+        row_header=("flag", label_px))
 
 
 WS["Bid Recs (Top 15)"] = bids_ws("Bid Recs (Top 15)", "bids_top", "Next-cycle bid multipliers",
-                                  "Recommended change to max CPC, 15 highest-spend ad groups (from November data).")
+                                  "Max-CPC change, 15 highest-spend ad groups (November data).", 205)
 WS["Anomalies (Top 15)"] = anom_ws("Anomalies (Top 15)", "anom_top", "Biggest anomalies",
-                                   "Bar = strength vs the account's own move (|robust z|); label = month-over-month change. Red = worse.")
+                                   "Bar = |robust z|; label = monthly change; red = worse.", 215)
 WS["Bid Recs (All)"] = bids_ws("Bid Recs (All)", "bids_all", "Next-cycle bid multipliers: all 39 ad groups",
-                               "Change to max CPC. Target CPA = revenue per conversion / target ROAS 1.0; capped at +/-20%; hold under 30 conversions.")
+                               "Max-CPC change. Target CPA = revenue per conversion; capped at ±20%; held under 30 conversions.", 220)
 WS["Anomalies (All)"] = anom_ws("Anomalies (All)", "anom_all", "All 32 anomaly flags",
-                                "Bar = |robust z| of the month-over-month change after removing the account's move that month (flag at 3). Label = raw change.")
+                                "Bar = |robust z| of the monthly change, net of the account's move (flag at 3). Label = raw change.", 240)
 
 OVERVIEW = ["KPIs", "Profit by Month", "ROAS by Month", "Match Type x Device", "Keyword Theme Profit",
             "Bid Recs (Top 15)", "Anomalies (Top 15)"]
@@ -384,7 +388,7 @@ overview = "\n".join([
     sheet_zone(7, "Keyword Theme Profit", xs[0], 56300, cw, 38700),
     sheet_zone(8, "Bid Recs (Top 15)", xs[1], 56300, cw, 38700),
     sheet_zone(9, "Anomalies (Top 15)", xs[2], 56300, cw, 38700),
-    text_zone(10, x0, 95300, 98500, 4400, [(footer, 7, False, MUTED)]),
+    text_zone(10, x0, 95300, 98500, 4400, [(footer, 8, False, MUTED)]),
 ])
 detail = "\n".join([
     text_zone(2, x0, 500, 98500, 10000, [("THE FINE PRINT", 8, True, CORAL, MONO), ("\n", 4, False, INK),
@@ -393,7 +397,7 @@ detail = "\n".join([
                                         ("Hover any bar for the numbers behind it.", 9, False, MUTED)]),
     sheet_zone(3, "Bid Recs (All)", x0, 10600, 48900, 84400),
     sheet_zone(4, "Anomalies (All)", x0 + 48900 + 700, 10600, 48900, 84400),
-    text_zone(5, x0, 95300, 98500, 4400, [(footer, 7, False, MUTED)]),
+    text_zone(5, x0, 95300, 98500, 4400, [(footer, 8, False, MUTED)]),
 ])
 DASH = dashboard("Overview", overview) + dashboard("Detail", detail)
 import os
